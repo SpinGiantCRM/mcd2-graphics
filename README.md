@@ -1,5 +1,8 @@
 # MCD2 Graphics — DLSS, FSR, Frame Generation, HDR and low latency
 
+> [!WARNING]
+> **Incompatible with Minecraft Dungeons II 1.2.2.0 (Steam build 26808837). Uninstall MCD2 Graphics before launching the updated game.** The current mod release does not support this game build. With the game closed, use the mod installer’s **Uninstall** option or uninstall through the mod manager you used.
+
 [Download 0.4.0-amd.dev.25](https://github.com/SpinGiantCRM/mcd2-graphics/releases/tag/v0.4.0-amd.dev.25) · [Nexus page](https://www.nexusmods.com/minecraftdungeons2/mods/87) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Validation](docs/VALIDATION.md)
 
 DLSS/DLAA, FSR upscaling, independent Frame Generation, HDR and supported low-latency controls in Minecraft Dungeons II's menus, with a guided Windows/Linux installer.
