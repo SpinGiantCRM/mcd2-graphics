@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -10,9 +11,19 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parent
 UI_SOURCES = ('ModActor.cs', 'ProviderSaveWords.cs', 'ProviderMenuClient.cs',
               'ProviderRuntimeWords.cs', 'ProviderRuntimeClient.cs', 'AdvancedSettings.cs', 'AdvancedInfoWidget.cs', 'AdvancedSettingsPanel.cs', 'NativeSettingsWidgets.cs', 'RuntimeDiagnostics.cs', 'RuntimeDiagnosticsOverlay.cs', 'UpscalingSharpness.cs')
+LABEL_FIX_SOURCES = ('tools/NeoRuneLabelFix/NeoRuneLabelFix.csproj', 'tools/NeoRuneLabelFix/Program.cs')
 SOURCE_INPUTS = tuple('src/ui/' + name for name in UI_SOURCES) + (
-    'src/ui/mod-info.json', 'build_ui.py', 'dependencies.lock.json', 'manifest.json')
+    'src/ui/mod-info.json', 'build_ui.py', *LABEL_FIX_SOURCES, 'dependencies.lock.json', 'manifest.json')
 PAYLOAD_NAMES = tuple('MCD2Graphics_P.' + ext for ext in ('pak', 'ucas', 'utoc'))
+
+# Game 1.2.2 removed MinimapHelpersLibrary. NeoRune 1.0.0's font helpers call it
+# unconditionally, which crashes the Blueprint VM. Use each helper's own existing
+# fallback instead, and only in a build-local copy of the exact reviewed files.
+FONT_HELPERS = {
+    'Log.cs': ('df07756e87724414caf64e7ced239f7a763bb8afdd3119ef0aa27965cca31424', 'text.Font'),
+    'Ui.cs': ('99be8e4bc217d120ea142abd9010e3ff16763311adea6b583baac29fb4785de5', 'label.Font'),
+}
+REMOVED_FONT_CALL = b'UMinimapHelpersLibrary.GetDefaultFont()'
 
 
 def sha(path):
@@ -29,6 +40,47 @@ def response_file(arguments):
     if any('\n' in value or '\r' in value for value in arguments):
         raise ValueError('UI compiler arguments must not contain line breaks')
     return '\n'.join(arguments) + '\n'
+
+
+def compatible_helpers(helpers, directory):
+    """Return helper paths, with the two removed-API calls replaced in copies."""
+    result = []
+    for path in helpers:
+        data = path.read_bytes()
+        if REMOVED_FONT_CALL not in data:
+            result.append(path)
+            continue
+        pin, fallback = FONT_HELPERS.get(path.name, (None, None))
+        if sha(path) != pin or data.count(REMOVED_FONT_CALL) != 1:
+            raise ValueError('Unreviewed use of the removed game font API: ' + path.name)
+        directory.mkdir(parents=True, exist_ok=True)
+        copy = directory / path.name
+        copy.write_bytes(data.replace(REMOVED_FONT_CALL, fallback.encode()))
+        result.append(copy)
+    return result
+
+
+def repair_label(dotnet, sdk, pack_tools, output):
+    """Keep NeoRune's label but stop its Build calling the removed font API.
+
+    The compiler emits the label itself, so it cannot be fixed in source. The tool
+    refuses anything but the one reviewed instruction, then the same pack commands
+    the compiler used are repeated on the repaired staging tree.
+    """
+    tool = output / 'LabelFix'
+    env = dict(os.environ, DOTNET_ROOT=str(dotnet.parent), EnableSourceControlManagerQueries='false')
+    subprocess.run([str(dotnet), 'build', str(ROOT / LABEL_FIX_SOURCES[0]), '-c', 'Release', '-o', str(tool),
+                    '-p:NeoRuneTools=' + str(sdk / 'tools'), '-p:BaseIntermediateOutputPath=' + str(output / 'LabelFixObj') + '/',
+                    '--verbosity', 'quiet'], check=True, capture_output=True, text=True, env=env)
+    staging = output / 'Temp/Staging'
+    labels = list(staging.rglob('NeoRuneMark.uasset'))
+    if len(labels) != 1:
+        raise RuntimeError('Expected one generated NeoRune label')
+    subprocess.run([str(dotnet), str(tool / 'NeoRuneLabelFix.dll'), str(labels[0])], check=True, capture_output=True, text=True, env=env)
+    pak = output / 'Pak/MCD2Graphics_P'
+    subprocess.run([str(pack_tools / 'retoc.exe'), 'to-zen', '--version', 'UE5_6', str(staging), str(pak) + '.utoc'], check=True)
+    subprocess.run([str(pack_tools / 'repak.exe'), 'pack', '-q', '--version', 'V11', str(output / 'Temp/Header'), str(pak) + '.pak'], check=True)
+    return sha(labels[0])
 
 
 def build_ui(dotnet, sdk, pack_tools, output, *, actor=None, extra_sources=()):
@@ -63,15 +115,17 @@ def build_ui(dotnet, sdk, pack_tools, output, *, actor=None, extra_sources=()):
              '--description=' + metadata['description']]
     references = sorted(refs.glob('*.dll')) + [sdk / 'ref' / name for name in ('NeoRune.Abstractions.dll', 'NeoRune.Game.dll')]
     args += ['--ref=' + str(path) for path in references]
-    args += ['--source=' + str(path) for path in helpers + sources]
-    response = response_file(args)
     output.mkdir(parents=True, exist_ok=True)
+    compiled_helpers = compatible_helpers(helpers, output / 'CompatHelpers')
+    args += ['--source=' + str(path) for path in compiled_helpers + sources]
+    response = response_file(args)
     rsp = output / 'ui-build.rsp'
     rsp.write_text(response, encoding='utf-8')
     result = subprocess.run([str(dotnet), str(sdk / 'tools/neorune.dll'), '@' + str(rsp)], capture_output=True, text=True)
     (output / 'ui-build.log').write_text(result.stdout + result.stderr, encoding='utf-8')
     if result.returncode or re.search(r'\berror\s+\w+\d+:', result.stdout + result.stderr, re.I):
         raise RuntimeError('NeoRune compilation failed; inspect ui-build.log')
+    label = repair_label(dotnet, sdk, pack_tools, output)
     # SDK 1.0 creates versioned ModInfo and packs its discovery header. Rebuilding
     # ModInfo with the legacy builder here would discard generated mod settings.
     for name in ('ModInfo.uasset', 'ModInfo.uexp'):
@@ -92,6 +146,8 @@ def build_ui(dotnet, sdk, pack_tools, output, *, actor=None, extra_sources=()):
         'toolSHA256': {'dotnet': sha(dotnet), **{path.name: sha(path) for path in sorted((sdk / 'tools').glob('*.dll'))}},
         'packToolSHA256': {name: sha(pack_tools / name) for name in ('repak.exe', 'retoc.exe')},
         'sdkInputSHA256': {path.relative_to(sdk).as_posix(): sha(path) for path in helpers + references[-2:]},
+        'repairedLabelSHA256': label,
+        'patchedHelperSHA256': {path.name: sha(path) for path in compiled_helpers if path not in helpers},
         'referencePack': pins['dotnetReferencePack'],
         'dotnetSDK': installed,
         'metadataSHA256': {name: sha(output / 'Assets' / name) for name in ('ModInfo.uasset', 'ModInfo.uexp')},
