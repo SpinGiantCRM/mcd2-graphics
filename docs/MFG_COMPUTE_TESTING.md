@@ -163,7 +163,10 @@ No private experimental capability override belongs in the game path.
 
 On Steam build 26808837, do not set `PROTON_NVIDIA_NVCUDA=1`: loading Wine's CUDA
 bridge crashes the unmodified game. External unlockers that need it cannot currently
-be used there on Linux. Windows is untested.
+be used there on Linux. [MFG Ada Unlock](https://github.com/mavismmg/MFGAdaUnlock-RenoDx)
+1.12.1 does not need it: one Linux RTX 4080 SUPER presented native 3x-6x in bounded hub samples
+(see the [trial](STEAM_26808837_LINUX_TRIAL_2026-12-03.md)). It is a ReShade addon placed beside the
+game executable, external and unbundled. This build is untested on Windows.
 
 The isolated helper trials used synthetic owned images and do not qualify this
 proxy route, a newer runtime pair, game output quality or presentation pacing.

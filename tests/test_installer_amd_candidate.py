@@ -1,5 +1,6 @@
 """Candidate assembly is offline, pinned, diagnostic-free and reversible."""
 import hashlib
+import subprocess
 import importlib.util
 import json
 from pathlib import Path
@@ -101,6 +102,30 @@ class CandidateAssemblyTests(unittest.TestCase):
         self.assertEqual(runtime['archiveMembers'][assembler.BIN+'MCD2Graphics/mfg/dlss-enabler-headless.dll'],'version.dll')
         self.assertEqual(runtime['sha256'],'f131734e9bf1fd191a9f60fad54231cd88e45ada3c957bd02c8763f8e9ad4440')
         self.assertFalse((self.out/'payload'/runtime['file']).exists())
+    def test_dev5_upgrades_dev4_installs_and_points_at_the_artifact_framework(self):
+        self.complete_mfg_inputs()
+        ui=json.loads(self.content['ui/build-receipt.json']);ui['version']='0.5.0-integration.dev.5';self.content['ui/build-receipt.json']=json.dumps(ui).encode()
+        p=self.root/'qualification/providers/dev4-upgrade-files.json'
+        p.write_bytes((ROOT/'qualification/providers/dev4-upgrade-files.json').read_bytes())
+        self.build(version='0.5.0-integration.dev.5')
+        prior=json.loads((self.out/'manifest.json').read_text())['upgradeFrom']
+        lock=json.loads((self.out/'dependencies.lock.json').read_text())
+        for name in ('0.5.0-integration.dev.4','0.5.0-integration.dev.4-install.1'):
+            self.assertEqual(prior[name],json.loads(p.read_text())['files'])
+        self.assertEqual(lock['dependencies']['ReShade']['acquisition'],{'method':'browser','url':self.url})
+    def test_selected_integration_locks_admit_earlier_frameworks_and_only_tested_loader(self):
+        pin=json.loads((ROOT/'qualification/providers/windows-candidate-integration.json').read_text())
+        key=assembler.BIN+'d3d12.asi'
+        for selected in pin['installerDependencyLocks'].values():
+            data=(ROOT/selected['path']).read_bytes();self.assertEqual(sha(data),selected['sha256'])
+            released=json.loads(data);self.assertEqual(released['game'],assembler.GAME)
+            loader=released['dependencies']['BlueprintLoader']
+            self.assertEqual((loader['version'],loader['minimumVersion']),('2.8','2.8'));self.assertNotIn('compatibleReleases',loader)
+            attribute=subprocess.check_output(['git','check-attr','text','--',selected['path']],cwd=ROOT,text=True)
+            self.assertTrue(attribute.strip().endswith(': unset'))
+            result=assembler.integration_dependency_lock({'game':assembler.GAME,'dependencies':{'ReShade':{'sha256':'9'*64}}},released)
+            accepted=[x[key] for x in result['dependencies']['ReShade']['upgradeFromFileSets']]
+            for earlier in ('aceaf1aabbf1138f3b326baf9b938c9652b13779446be5e58c7fbe3f29dcd3e7','9fdac099b390ff2d88d4cf6d51685f9991ea7484e6a70fe0b092019d7adddba2'):self.assertIn(earlier,accepted)
     def test_complete_mfg_package_refuses_missing_bridge_before_output(self):
         self.complete_mfg_inputs();del self.content['mfg-game-bridge/mcd2-mfg-game-bridge.dll']
         with self.assertRaisesRegex(ValueError,'MFG'):self.build(version='0.5.0-integration.dev.2')

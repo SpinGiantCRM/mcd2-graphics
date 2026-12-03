@@ -16,6 +16,8 @@ on:
       - 'qualification/providers/windows-candidate-*.json'
       - 'qualification/providers/linux-dev25/dependencies-*.lock.json'
       - 'qualification/providers/windows-dev25/dependencies-*.lock.json'
+      - 'qualification/providers/steam-26808837/dependencies-*.lock.json'
+      - 'qualification/providers/dev4-upgrade-files.json'
   workflow_dispatch:
     inputs:
       qualification_receipt:

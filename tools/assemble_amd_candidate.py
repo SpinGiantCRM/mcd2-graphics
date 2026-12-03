@@ -60,7 +60,8 @@ def integration_dependency_lock(assembled, released):
     previous=released['dependencies']['ReShade']
     known=copy.deepcopy(previous.get('files') or {previous['file']:previous['sha256']})
     allowed=result['dependencies']['ReShade'].setdefault('upgradeFromFileSets',[])
-    if known not in allowed:allowed.append(known)
+    for accepted in [known]+previous.get('upgradeFromFileSets',[]):
+        if accepted not in allowed:allowed.append(copy.deepcopy(accepted))
     for key in ('editionDependencies','buildDependencies'):
         if key in assembled:result[key]=copy.deepcopy(assembled[key])
     return result
@@ -147,6 +148,14 @@ def assemble(archive, archive_sha, source_commit, output, version, artifact_url)
                 safe_name(name)
                 if not re.fullmatch('[a-f0-9]{64}',pin):raise ValueError('Invalid released ownership hash')
             prior[released['version']]=released['files']
+            if int(version.rsplit('.',1)[1])>=5:
+                dev4=json.loads((ROOT/'qualification/providers/dev4-upgrade-files.json').read_text())
+                if dev4['versions']!=['0.5.0-integration.dev.4','0.5.0-integration.dev.4-install.1'] or not dev4['files']:
+                    raise ValueError('Expected the dev.4 ownership map')
+                for name,pin in dev4['files'].items():
+                    safe_name(name)
+                    if not re.fullmatch('[a-f0-9]{64}',pin):raise ValueError('Invalid dev.4 ownership hash')
+                for installed in dev4['versions']:prior[installed]=dict(dev4['files'])
         manifest = {'version': version, 'candidateOnly': True,
                     'description': ('Development candidate: Game Pass, FSR, native/software/mixed MFG. Runtime qualification is pending; benchmarks are held.' if complete_mfg else 'Development candidate: FSR upscaling and AMD Frame Generation; Anti-Lag 2 requires a supported Windows Radeon driver. Windows GPU qualification is pending.'),
                     'uiMetadataVersion': ui['version'],
@@ -166,6 +175,9 @@ def assemble(archive, archive_sha, source_commit, output, version, artifact_url)
                          version='PR435 / exact Windows candidate build',
                          upgradeFromFiles={framework['file']:previous_framework_pin},
                          compatibilityNote='Select experimental-reshade/ReShade64.dll from the pinned CI artifact. Installed separately as d3d12.asi; active Windows qualification is pending.')
+        if integration:
+            # A per-build framework is only in this artifact, not on the mod page.
+            framework['acquisition']={'method':'browser','url':artifact_url}
         for ident,(path,pin) in FSR_RUNTIME.items():
             lock['dependencies'][ident] = {'version':('3.1.5 / official 4.1.1' if ident == 'FSRUpscaler' else '3.1.6 / ML 4.0.1'), 'file':path, 'sha256':pin,
                 'sdkCommit': FSR_COMMIT, 'bundled':False,
