@@ -1,3 +1,10 @@
+Steam build 26808837 (game 1.2.2.0) has its own explicit layout. Its locations were
+predicted from the executable's plaintext exception table, then each was confirmed
+in the normally running, unmodified game: all nine hook/registry guards, both
+counter accesses decoded independently, and the registry address. No earlier layout
+matched. Keep the earlier layouts. This is address evidence only; rendering,
+shader-identity, menu and shutdown qualification on this build remain required.
+
 Steam build 25910487 requires its separately inspected engine layout. Preserve
 the previous layouts and refuse unknown metadata/signatures. The new map checks
 the registry and name entry points, simulation/pacing dispatches and independent

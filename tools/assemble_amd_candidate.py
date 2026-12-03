@@ -36,7 +36,7 @@ CONFIG = {
 FSR_COMMIT = '60f4ea81909200d8542eca14dccb2628b763a9a3'
 GAME_PASS = {'version':'1.1.3.0','exeSHA256':'22581b59ebf5675f706b5f27657d12b5de4c433908363800c7ac391ff586142e',
              'sizeBytes':193206272,'source':'https://github.com/SpinGiantCRM/mcd2-graphics/pull/55#issuecomment-6383022867'}
-GAME = {'steamBuildID':'25910487', 'exeSHA256':'3842102bb05fc532b22e97992d61c2248d115be80ff752ff9b6843bf4acd7005'}
+GAME = {'steamBuildID':'26808837', 'exeSHA256':'87ca655a077bd8ad4b9fdcaf0175520fba4b49357124fead7e82ec208e4b0680'}
 FSR_RUNTIME = {
     'FSRUpscaler': (BIN+'MCD2Graphics/fsr/amd_fidelityfx_upscaler_dx12.dll', 'd0dcccc74a43c44ba435b7a369b456e0970d8a4464e4bd683119b374f2c9fb46'),
     'FSRFrameGeneration': (BIN+'amd_fidelityfx_framegeneration_dx12.dll', '02297beedd285e822d3a64f314cf00faf378dcec0edc47ff0c4dd71b3a8c2f18'),

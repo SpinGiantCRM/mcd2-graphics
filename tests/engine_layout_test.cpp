@@ -87,6 +87,27 @@ int main() {
         auto missing=hotfixImage;missing.erase(rva);assert(!select(hotfix.timestamp,hotfix.imageSize,reader(missing)));++rejects;
         for(std::size_t n=0;n<bytes.size();++n){auto corrupt=hotfixImage;corrupt[rva][n]^=1;assert(!select(hotfix.timestamp,hotfix.imageSize,reader(corrupt)));++rejects;}
     }
+    Image update122Image;
+    const std::set<std::uint32_t> update122Addresses{update122.simStart,update122.simStartDispatch,update122.simEndDispatch,
+        update122.pacingDispatch,update122.registryGet,update122.count,update122.add,update122.remove,update122.nameConstructor,
+        0x2f2c7ca,0x24e8be1};
+    assert(select(update122.timestamp,update122.imageSize,[&](auto rva,auto bytes){
+        if(!update122Addresses.contains(rva))return false;
+        update122Image[rva]={bytes.begin(),bytes.end()};return true;
+    })==&update122);
+    assert(update122Image.size()==11 && update122.steamBuild==26808837);
+    assert(select(update122.timestamp,update122.imageSize,reader(update122Image))==&update122);
+    assert(!select(update122.timestamp^1,update122.imageSize,reader(update122Image)));
+    assert(!select(update122.timestamp,update122.imageSize-1,reader(update122Image)));
+    assert(!select(updated.timestamp,updated.imageSize,reader(update122Image)));
+    assert(update122.registry==0xbbdf270 && update122.simulationCounter==0xbfaff80 && update122.renderCounter==0xbfaff88);
+    for(const auto& [rva,bytes]:update122Image){
+        auto missing=update122Image;missing.erase(rva);assert(!select(update122.timestamp,update122.imageSize,reader(missing)));++rejects;
+        for(std::size_t n=0;n<bytes.size();++n){auto corrupt=update122Image;corrupt[rva][n]^=1;assert(!select(update122.timestamp,update122.imageSize,reader(corrupt)));++rejects;}
+    }
+    assert(!select(update122.timestamp,update122.imageSize,reader(hotfixImage)));
+    assert(!select(hotfix.timestamp,hotfix.imageSize,reader(update122Image)));
+    for(const auto* other:{&newImage,&gdkImage})assert(!select(update122.timestamp,update122.imageSize,reader(*other)));
     assert(wingdk.registry==0xaa7a270 && wingdk.simulationCounter==0xadd9fd0 && wingdk.renderCounter==0xadd9fd8);
-    std::cout<<"Four explicit engine layouts passed; "<<rejects<<" missing/corrupt guards rejected; unknown and mixed layouts refused.\n";
+    std::cout<<"Five explicit engine layouts passed; "<<rejects<<" missing/corrupt guards rejected; unknown and mixed layouts refused.\n";
 }
