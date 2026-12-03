@@ -161,6 +161,10 @@ helper, provider and runtime in the actual game, then require current Streamline
 capability/state and advancing generated presentations for the requested count.
 No private experimental capability override belongs in the game path.
 
+On Steam build 26808837, do not set `PROTON_NVIDIA_NVCUDA=1`: loading Wine's CUDA
+bridge crashes the unmodified game. External unlockers that need it cannot currently
+be used there on Linux. Windows is untested.
+
 The isolated helper trials used synthetic owned images and do not qualify this
 proxy route, a newer runtime pair, game output quality or presentation pacing.
 Exercise the exact complete candidate and each offered count, return to Off,
