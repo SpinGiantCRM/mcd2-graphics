@@ -93,6 +93,8 @@ jobs:
           /tmp/mfg-game-selection
           g++ -std=c++20 -Wall -Wextra -Werror tests/mfg_component_projection_test.cpp -o /tmp/mfg-components
           /tmp/mfg-components
+          g++ -std=c++20 -Wall -Wextra -Werror tests/custom_provider_test.cpp -o /tmp/custom-provider
+          /tmp/custom-provider
           g++ -std=c++20 -Wall -Wextra -Werror tests/mfg_game_timeline_test.cpp -o /tmp/mfg-timeline
           /tmp/mfg-timeline
           g++ -std=c++20 -Wall -Wextra -Werror tests/mfg_parameters_test.cpp -o /tmp/mfg-parameters
@@ -254,6 +256,8 @@ jobs:
           ./mfg-game-selection.exe
           g++ -std=c++20 -static -Wall -Wextra -Werror tests/mfg_component_projection_test.cpp -o mfg-components.exe
           ./mfg-components.exe
+          g++ -std=c++20 -Wall -Wextra -Werror -static tests/custom_provider_test.cpp -o custom-provider.exe
+          ./custom-provider.exe
           g++ -std=c++20 -Wall -Wextra -Werror -static tests/mfg_game_timeline_test.cpp -o mfg-timeline.exe
           ./mfg-timeline.exe
           g++ -std=c++20 -static -Wall -Wextra -Werror tests/mfg_parameters_test.cpp -o mfg-parameters.exe
