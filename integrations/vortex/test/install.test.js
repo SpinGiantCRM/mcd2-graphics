@@ -154,3 +154,14 @@ test('standalone handoff waits until Vortex releases its private DLSS requiremen
  assert.equal((await require('../src/ownership').checkOwnership(ctx)).owner,'vortex');assert.equal(await fs.readFile(path.join(root,runtime),'utf8'),'runtime');
  await fs.rm(path.join(root,runtime));await afterRemove(ctx);assert.equal((await require('../src/ownership').checkOwnership(ctx)).owner,'unmanaged');
 });
+
+test('a yielded RenoDX activation lease is retired without editing ReShade.ini',async t=>{
+ const root=await fixture(t),c=contract();const lease='Dungeons/Binaries/Win64/MCD2Graphics/HdrAddonActivation.bin',ini='Dungeons/Binaries/Win64/ReShade.ini';
+ const entry=s=>{const b=Buffer.from(s);const h=Buffer.alloc(4);h.writeUInt32LE(b.length);return Buffer.concat([h,b]);};
+ const key=(present,entries)=>{const h=Buffer.alloc(8);h.writeUInt32LE(present?1:0,0);h.writeUInt32LE(entries.length,4);return Buffer.concat([h,...entries.map(entry)]);};
+ const phase=Buffer.alloc(4);phase.writeUInt32LE(4);const body=Buffer.concat([Buffer.from('MCD2HDR1'),phase,key(false,[]),key(true,['RenoDX@renodx-ue-extended.addon64'])]);
+ let hash=2166136261;for(const v of body)hash=Math.imul(hash^v,16777619)>>>0;const tail=Buffer.alloc(4);tail.writeUInt32LE(hash);
+ await put(root,lease,Buffer.concat([body,tail]));const config='[ADDON]\nDisabledAddons=Effect Runtime Sync,Generic Depth\n';await put(root,ini,config);
+ const ctx={root,contract:c,edition:'Steam',profileId:'a'};const r=await applyOwnedConfiguration(ctx);await restoreOwnedConfiguration(ctx,r);
+ assert.equal(await fs.readFile(path.join(root,ini),'utf8'),config);assert.equal(await fs.stat(path.join(root,lease)).then(()=>true,()=>false),false);
+});

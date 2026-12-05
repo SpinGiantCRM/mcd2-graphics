@@ -39,7 +39,12 @@ https://gpuopen.com/manuals/fsr_sdk/getting-started/ffx-api/.
 
 SDR FG scene admission recognizes the two captured Steam build 25754144 tone-map
 permutations: `088c6818` with game sharpening disabled and `f7e35ae7` with it
-enabled. Their captured resource bindings, View b1 allocation size, input and
+enabled, and the Steam 26808837 (1.2.2.0) recompilations `e4e617d7` (off) and
+`cc83726a` (on). Without the 1.2.2.0 entries no SDR frame was ever admitted on
+Windows (FG and MFG generated nothing). The 1.2.2.0 entries were matched on
+geometry, blend/write mask, leading bindings and the following UI draw; shader
+bytecode signatures were not compared as they were for 25754144, and the
+runtime View b1 identity check still gates admission. Their captured resource bindings, View b1 allocation size, input and
 two-output signatures match. Execute the exact original draw, including its
 second output, before copying the primary backbuffer; never replace or skip
 either game output. Use the same exact shader allowlist before reading View b1
@@ -1150,7 +1155,10 @@ override is used. Other disabled addons and calibration values are preserved.
 
 The lease retains original/last key values and missing-versus-empty state,
 survives ReShade's delayed config save, and permanently yields on observed
-external edits. Corrupt ownership or ambiguous/redirected configuration fails closed.
+external edits. A Yielded lease owns nothing: Uninstall, Prepare for Vortex and
+Vortex purge retire only the lease file and never edit ReShade.ini. (Before
+5 December 2026 a Yielded lease blocked removal permanently; the Windows
+26808837 qualification hit this after ReShade rewrote `DisabledAddons`.) Corrupt ownership or ambiguous/redirected configuration fails closed.
 Management supports the normal game-bin ReShade.ini only; BasePath/environment
 redirection is declined. Guided uninstall validates and restores the exact
 owned key before deleting any mod payload; conflicts stop removal with an
