@@ -300,9 +300,13 @@ FARPROC factory(const char* name,void* caller){
 void route_result(HRESULT hr,void** out,void* caller){
  // Do not retain or route factories created internally by the SDK, overlays
  // or other DLLs. They are not this experiment's world presentation owner.
- if(SUCCEEDED(hr)&&out&&*out&&(amdFgSession||sdkReady)&&routeEnabled&&host_caller(caller)){
+ // AMD (owner 2) and MFG (owner 4, any DLSS/FSR mix) sessions own the swapchain
+ // through create_swap on every platform. Only the NVIDIA-only owner uses the
+ // native-Windows presentation wrapper; routing MFG there skipped its presenter.
+ const bool ownPresenter=amdFgSession||mfgFgSession;
+ if(SUCCEEDED(hr)&&out&&*out&&(ownPresenter||sdkReady)&&routeEnabled&&host_caller(caller)){
   const bool nativeWindows=!GetProcAddress(GetModuleHandleW(L"ntdll.dll"),"wine_get_version");
-  const auto ok=!amdFgSession&&nativeWindows?wrap_presentation_factory(static_cast<IUnknown*>(*out),out):attach(static_cast<IUnknown*>(*out));event("factory-route",ok?0:-1);
+  const auto ok=!ownPresenter&&nativeWindows?wrap_presentation_factory(static_cast<IUnknown*>(*out),out):attach(static_cast<IUnknown*>(*out));event("factory-route",ok?0:-1);
  }
 }
 }

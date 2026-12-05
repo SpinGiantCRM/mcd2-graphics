@@ -14,6 +14,7 @@
 #include <cstring>
 #include <cmath>
 #include <atomic>
+#include <climits>
 #include "fg_camera_contract.h"
 #include "fg_camera_math.h"
 #include "fg_scene_identity.h"
@@ -187,15 +188,26 @@ void try_nvidia_shared_sdk_quiesce(bool closingBoundary){if(mcd2::process_exit::
 }
 void try_retirement(){if(mcd2::process_exit::terminating())return;
  if(auto module=amd_bridge()){
-  bool close=false,closing=false,sharedReady=false;unsigned recordings=0;
-  {std::lock_guard lock(mutex);close=retiring;closing=ownerClosing;sharedReady=ownerClosing&&amdRetiredForClose;for(auto&[cmd,state]:commands){confirm_scene_reset(cmd,state);recordings+=state.usesScene;}}
+  bool close=false,closing=false,sharedReady=false;unsigned recordings=0,awaitingReset=0,unproven=0;
+  {std::lock_guard lock(mutex);close=retiring;closing=ownerClosing;sharedReady=ownerClosing&&amdRetiredForClose;
+   for(auto&[cmd,state]:commands){confirm_scene_reset(cmd,state);recordings+=state.usesScene;if(state.usesScene&&!state.sceneReset.pending)++awaitingReset;if(state.usesScene&&state.sceneReset.pending&&!state.sceneReset.known)++unproven;}}
   if(!close){if(sharedReady)try_shared_sdk_quiesce();return;}
   int result=0;
   if(closing){using Retire=int(*)(void*,uint64_t);auto retire=reinterpret_cast<Retire>(GetProcAddress(module,"mcd2_afg_retire_v1"));result=retire?retire(nullptr,0):-1;}
   // Host recordings may still legally replay the snapshot's descriptors. Do
   // not reset somebody else's list or confuse queue completion with no replay.
-  const bool complete=!result&&!recordings&&fg_scene::cleanup();
-  {std::lock_guard lock(mutex);privateLog<<"{\"kind\":\"amd_retirement\",\"SDKResult\":"<<result<<",\"recordedSceneLeases\":"<<recordings<<",\"sceneGPUComplete\":"<<complete<<"}\n";privateLog.flush();if(complete){retiring=false;amdRetiredForClose=ownerClosing;}}
+  // The leases cover only our scene-copy resources, never SDK state, so the SDK
+  // side may finish while those copies stay allocated. They are reused if FG
+  // resumes and freed by a later retirement with no leases, or at process exit;
+  // never from a recording callback, where the GPU wait would stall the game.
+  const bool sceneFreed=!result&&!recordings&&fg_scene::cleanup();
+  const bool complete=!result&&(sceneFreed||recordings);
+  {std::lock_guard lock(mutex);
+   // A lease on a list the game stops resetting would otherwise log every present.
+   static int lastResult=INT_MIN;static unsigned lastRecordings=UINT_MAX;static bool lastComplete=false;static ULONGLONG lastLog=0;const auto now=GetTickCount64();
+   if(result!=lastResult||recordings!=lastRecordings||complete!=lastComplete||now-lastLog>=5000){lastResult=result;lastRecordings=recordings;lastComplete=complete;lastLog=now;
+    privateLog<<"{\"kind\":\"amd_retirement\",\"SDKResult\":"<<result<<",\"recordedSceneLeases\":"<<recordings<<",\"awaitingReset\":"<<awaitingReset<<",\"unprovenReset\":"<<unproven<<",\"sceneGPUComplete\":"<<sceneFreed<<",\"retired\":"<<complete<<"}\n";privateLog.flush();}
+   if(complete){retiring=false;amdRetiredForClose=ownerClosing;}}
   if(complete&&closing)try_shared_sdk_quiesce();return;
  }
  bool ready=false;unsigned recordings=0;
@@ -408,8 +420,7 @@ void snapshot_scene(a::command_list*cmd,uint32_t stamp){
  internalGPU=true;auto image=fg_scene::copy(proxy,reinterpret_cast<ID3D12Resource*>(saved.primaryBackbuffer),width,height);
  const auto result=image?0:-116;
  restore_root(cmd,saved.compute,true);if(saved.computePipeline)cmd->bind_pipeline(a::pipeline_stage::all_compute,{saved.computePipeline});restore_root(cmd,saved.graphics,false);if(saved.graphicsPipeline)cmd->bind_pipeline(a::pipeline_stage::all_graphics,{saved.graphicsPipeline});internalGPU=false;proxy->Release();
- std::lock_guard lock(mutex);recording(cmd)=saved;recording(cmd).usesScene|=image!=nullptr;
- if(!result){recording(cmd).imageFrame=stamp;auto&f=gameFrames[stamp];f.scene=image;f.sceneView=saved.pendingView;f.sceneSubmitted=false;while(gameFrames.size()>16)gameFrames.erase(gameFrames.begin());}
+ std::lock_guard lock(mutex);recording(cmd)=saved;recording(cmd).usesScene|=image!=nullptr; if(!result){recording(cmd).imageFrame=stamp;auto&f=gameFrames[stamp];f.scene=image;f.sceneView=saved.pendingView;f.sceneSubmitted=false;while(gameFrames.size()>16)gameFrames.erase(gameFrames.begin());}
  const auto sample=imageSamples++;if(sample<120||sample%60==0)privateLog<<"{\"kind\":\"amd_sdr_scene\",\"frameStamp\":"<<stamp<<",\"SDKResult\":"<<result<<",\"opaqueAlpha\":"<<(image!=nullptr)<<",\"width\":"<<width<<",\"height\":"<<height<<"}\n";privateLog.flush();
 }
 bool end_pass(a::command_list*cmd){if(mcd2::process_exit::terminating())return false;if(!tracking())return false;
