@@ -103,6 +103,25 @@ Not live-tested in Vortex: a clean machine without shared requirements (the Nexu
 browser/Downloads routes are covered by fixtures; the `nxm` file ids were verified by real
 downloads), profile switching, interrupted deployment and Vortex → standalone.
 
+## Follow-up: dev.5-native.2 and native.3 (MFG, retirement, RenoDX, Vortex updates)
+
+Inputs: FG Windows candidate runs 47514003053 (native.2) and 47520372281 (native.3), installers
+from AMD development installer candidate run 47521125431. Framework `5a37435b…`, now committed
+and downloaded directly from a fixed raw URL.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| MFG presenter on native Windows | FIXED | Owner-4 sessions now reach the MFG presenter (`AMD-owned-swapchain` 0, route 4). Before, Windows used the NVIDIA wrapper. |
+| FSR MFG 3x crash (native.2) | FIXED in native.3 | native.2 crashed: Unreal fatal on `DXGI_ERROR_WAS_STILL_DRAWING` from a blocking Present after a late frame-latency slot. native.3 never fails a blocking Present for that. |
+| **FSR MFG 3x (native.3)** | **PASS functional, slow** | MFG active, owner 4, 2 generated per real frame (56 real / 112 generated in one sample). About 5–6 real fps on the 860M (about 28 fps without FG). |
+| FSR MFG 6x, live from 3x | PASS functional, phases dropped | Active at 6x; about 2.5–2.9 generated presented per real frame (the presenter skips phases it cannot fit). No crash; exit 0. |
+| Keyboard input at 6x in world | **OPEN** | After the live switch, keyboard input stopped reaching the game (mouse still worked) until restart. Not attributed. |
+| Live 6x → 2x at the main menu | **OPEN: GPU crash** | Stepping the count down quickly from 6x crashed with "GPU Crash dump Triggered" (device fault). Not sent; not attributed. |
+| Live 2x → 3x retirement | FIXED | Retired immediately (`retired:1`) with one lease awaiting a reset the game never issues; 2 log lines instead of about 23,500. |
+| RenoDX lease (normal path) | PASS | Fresh SDR start took a lease and wrote the token; ReShade kept it at exit; RenoDX not loaded next session. Reacquire on HDR toggle is covered by tests only (no HDR display). |
+| Vortex update native.1 → native.2 → native.3 | PASS after fixes | native.2 exposed: a sign-in-only framework link (404), requirement rejection during updates, and two replace prompts. All fixed; native.3 updated with one click in about 14 s with no prompts. |
+| Exits | PASS | Six more held-handle exits, all code 0 (8–16 s). Two crashes as listed above; both crash reports closed without sending. |
+
 ## Other observations
 
 - The overlay label alternates "FSR – Active" / "Waiting / suspended" while SR evaluations keep

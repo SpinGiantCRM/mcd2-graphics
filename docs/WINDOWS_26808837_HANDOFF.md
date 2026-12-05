@@ -46,7 +46,15 @@ DLSS SR, Reflex, DLSS 2x, DRS preset C, mixed modes, and optionally MFG Ada Unlo
 
 Re-run Linux for any change to native code, UI, shaders, engine layout or payload hashes.
 
-## After dev.5-native.1 (5 December 2026)
+## After dev.5-native.3 (5 December 2026)
+
+Current candidate: `0.5.0-integration.dev.5-native.3-install.1` (FG Windows candidate run 47520372281;
+framework `5a37435b…` from `qualification/fg-release/dependencies/framework/`). It changes native
+MFG routing, latency waits, AMD retirement and HDR activation, so **Linux must be re-run**,
+including the GPU host suite (its "failure" control now expects the non-fatal latency behaviour).
+Also open on Windows: keyboard loss at 6x and a GPU crash on rapid live count changes from 6x.
+
+### Earlier: dev.5-native.1
 
 Candidate `0.5.0-integration.dev.5-native.1-install.1` changes native code (SDR FG admission), so
 **Linux must be re-run** on that exact artifact (FG Windows candidate run 47508093088; the
