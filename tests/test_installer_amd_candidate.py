@@ -128,6 +128,18 @@ class CandidateAssemblyTests(unittest.TestCase):
         self.assertIn({assembler.BIN+'d3d12.asi':dev5['framework']},reshade['upgradeFromFileSets'])
         merged=assembler.integration_dependency_lock(json.loads((self.out/'dependencies.lock.json').read_text()),json.loads((ROOT/'qualification/providers/steam-26808837/dependencies-win-x64-2026-12-03.lock.json').read_text()))
         self.assertIn({assembler.BIN+'d3d12.asi':dev5['framework']},merged['dependencies']['ReShade']['upgradeFromFileSets'])
+    def test_native2_upgrades_native1_dev5_and_their_frameworks(self):
+        self.complete_mfg_inputs()
+        ui=json.loads(self.content['ui/build-receipt.json']);ui['version']='0.5.0-integration.dev.5';self.content['ui/build-receipt.json']=json.dumps(ui).encode()
+        for name in ('dev4-upgrade-files.json','dev5-upgrade-files.json','dev5-native1-upgrade-files.json'):
+            p=self.root/'qualification/providers'/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes((ROOT/'qualification/providers'/name).read_bytes())
+        self.build(version='0.5.0-integration.dev.5-native.2')
+        prior=json.loads((self.out/'manifest.json').read_text())['upgradeFrom']
+        native1=json.loads((ROOT/'qualification/providers/dev5-native1-upgrade-files.json').read_text())
+        for name in native1['versions']:self.assertEqual(prior[name],native1['files'])
+        self.assertIn('0.5.0-integration.dev.5-install.1',prior)
+        sets=json.loads((self.out/'dependencies.lock.json').read_text())['dependencies']['ReShade']['upgradeFromFileSets']
+        self.assertIn({assembler.BIN+'d3d12.asi':native1['framework']},sets)
     def test_selected_integration_locks_admit_earlier_frameworks_and_only_tested_loader(self):
         pin=json.loads((ROOT/'qualification/providers/windows-candidate-integration.json').read_text())
         key=assembler.BIN+'d3d12.asi'

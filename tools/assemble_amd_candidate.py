@@ -171,6 +171,20 @@ def assemble(archive, archive_sha, source_commit, output, version, artifact_url)
                 # dev.5 shipped its own per-build framework; admit it for in-place upgrade.
                 if not re.fullmatch('[a-f0-9]{64}',dev5.get('framework','')):raise ValueError('Invalid dev.5 framework hash')
                 admitted_frameworks.append(dev5['framework'])
+            # Earlier native rebuilds of the same UI version upgrade in place too.
+            rebuild=int(version.rsplit('-native.',1)[1]) if native_rebuild else 0
+            for earlier in range(1,rebuild):
+                path=ROOT/f'qualification/providers/dev{dev}-native{earlier}-upgrade-files.json'
+                if not path.exists():continue
+                prev=json.loads(path.read_text())
+                if prev['versions']!=[f'{ui_version}-native.{earlier}',f'{ui_version}-native.{earlier}-install.1'] or not prev['files']:
+                    raise ValueError('Unexpected native rebuild ownership map')
+                for name,pin in prev['files'].items():
+                    safe_name(name)
+                    if not re.fullmatch('[a-f0-9]{64}',pin):raise ValueError('Invalid native rebuild ownership hash')
+                if not re.fullmatch('[a-f0-9]{64}',prev.get('framework','')):raise ValueError('Invalid native rebuild framework hash')
+                for installed in prev['versions']:prior[installed]=dict(prev['files'])
+                admitted_frameworks.append(prev['framework'])
         manifest = {'version': version, 'candidateOnly': True,
                     'description': ('Development candidate: Game Pass, FSR, native/software/mixed MFG. Runtime qualification is pending; benchmarks are held.' if complete_mfg else 'Development candidate: FSR upscaling and AMD Frame Generation; Anti-Lag 2 requires a supported Windows Radeon driver. Windows GPU qualification is pending.'),
                     'uiMetadataVersion': ui['version'],
