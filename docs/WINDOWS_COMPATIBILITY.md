@@ -1393,6 +1393,18 @@ NVIDIA-only owner uses that wrapper. FSR counts use the software backend on any
 GPU; DLSS counts still require a native NVIDIA device, reflected in the mixed
 capability mask. `tests/test_fsr_fg_game_bridge.py` pins the route.
 
+### MFG route is fixed until restart on native Windows (6 December 2026)
+
+Changing from an MFG count (owner 4) to 2x or Off in the menu sets strategy 0.
+The next engine `ResizeBuffers` used to move the presenter from its virtual
+buffers to the native swapchain route. On Windows / Radeon 860M this removed
+the device (`0x887a002b`, GPU crash dump) right after the engine's resize.
+Native Windows now keeps the startup route on resize: real frames continue
+through the copy path, generation stays off and the menu keeps "restart
+required". Wine/Proton keeps the qualified live switch (`liveRouteSwitch`).
+`tests/mfg_game_bridge_host.cpp` checks both policies and
+`tests/test_mfg_windows_route.py` pins them.
+
 ### AMD FG retirement and host-recording leases
 
 A host command list that recorded the scene copy keeps a lease until the

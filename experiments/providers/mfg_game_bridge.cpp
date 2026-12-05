@@ -96,6 +96,11 @@ struct Runtime {
 Runtime& runtime(){static auto* r=new Runtime;return *r;}
 std::recursive_mutex& gate(){static auto* g=new std::recursive_mutex;return *g;}
 unsigned selectedStrategy{},selectedMultiplier=1,selectedDlss{},selectedFsr{},selectedOrder{};
+// A live virtual<->native route change at ResizeBuffers removed the device on
+// Windows/AMD (3x -> 2x at the menu, DXGI_ERROR_DRIVER_INTERNAL_ERROR right after
+// the engine resize). Native Windows keeps the startup route until restart;
+// Wine/Proton keeps the qualified live switch.
+bool liveRouteSwitch=GetProcAddress(GetModuleHandleW(L"ntdll.dll"),"wine_get_version")!=nullptr;
 uint64_t nowNs(){LARGE_INTEGER counter{},frequency{};QueryPerformanceCounter(&counter);QueryPerformanceFrequency(&frequency);return uint64_t(double(counter.QuadPart)*1e9/double(frequency.QuadPart));}
 struct Session {
  ID3D12Device* device{};ID3D12CommandQueue* queue{};IDXGISwapChain4* swap{};HWND window{};
@@ -409,7 +414,7 @@ HRESULT resize(UINT count,UINT width,UINT height,DXGI_FORMAT format,UINT flags,c
  // Match native DXGI reference refusal before changing any visible route.
  for(auto* p:s.buffers){p->AddRef();if(p->Release()!=1)return DXGI_ERROR_INVALID_CALL;}
  if(!retireFeatures(s))return DXGI_ERROR_WAS_STILL_DRAWING;
- const bool native=s.applicationHandleIssued?s.nativeRoute:s.strategy==0;std::vector<ID3D12Resource*> staged;
+ const bool native=s.applicationHandleIssued||!liveRouteSwitch?s.nativeRoute:s.strategy==0;std::vector<ID3D12Resource*> staged;
  auto newFormat=format==DXGI_FORMAT_UNKNOWN?old.Format:format;
  if(!native){
   RECT client{};if((!width||!height)&&!GetClientRect(s.window,&client))return E_FAIL;
