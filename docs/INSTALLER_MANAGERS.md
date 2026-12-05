@@ -16,10 +16,22 @@ Extract the whole installer folder and open the Windows or Linux application. No
 
 The development companion works alongside [ewanhowell5195's game extension](https://www.nexusmods.com/site/mods/2402). It does not replace or redistribute that extension.
 
-1. Manage Minecraft Dungeons II and select **Hardlink Deployment** in Vortex Settings → Mods. Keep staging on the same filesystem as the game. Symlinks and copy deployment are refused for this package.
-2. Install the MCD2 Graphics companion as a Vortex extension, then import the matching **Vortex payload package** as a game mod. The standalone application archive is not a Vortex mod.
-3. Import the compatible requirement downloads and enable the payload and requirements. The companion recognises whole pinned releases and maps their files to the selected edition. A Collection will supply these selections once final Nexus file IDs are available; no Collection is published yet.
-4. Deploy, then launch normally. Only one MCD2 Graphics candidate can be enabled per profile.
+**One-click setup (development build):**
+
+1. Download `MCD2-Graphics-Vortex-Extension.zip` from the development build. In Vortex open **Extensions**, drop the ZIP onto the page and restart Vortex when asked.
+2. Manage Minecraft Dungeons II. Vortex shows **Install MCD2 Graphics**; choose **Install**.
+
+That one click installs the bundled package and every pinned requirement, verifies each file, enables them and deploys:
+
+- Approved publisher files (NVIDIA DLSS and Streamline, AMD FSR, RenoDX) are downloaded by the companion, hash-checked and handed to Vortex.
+- Nexus files (Blueprint Loader, DLSS Enabler) use your Vortex login. Premium downloads start by themselves; free accounts click **Slow download** once per file on the page Vortex opens.
+- The tested ReShade framework is a GitHub build artifact. Its page opens in your browser (GitHub sign-in required); once it is in your Downloads folder, Vortex picks it up automatically.
+- Hardlink Deployment is selected automatically if no method was chosen. If another method is active, the companion explains how to switch.
+- If a standalone installation is present, setup stops and asks you to choose **Prepare for Vortex** in the standalone installer first. Then choose **Install** in the MCD2 Graphics notification.
+
+Requirements already present in the game folder (for example shared files kept by Prepare for Vortex) are reused, not downloaded again. If setup is interrupted, the notification offers **Resume**.
+
+**Manual route:** the separate companion ZIP plus `MCD2-Graphics-Vortex.zip` still work as before: install the companion as an extension, then install the Vortex package as a mod. Installing the package also starts the automatic requirement step.
 
 Vortex owns hardlinks and deployment manifests. The companion checks the game, staged files, requirements, process state and ownership at stock hardlink transaction boundaries. It records and restores only its two project startup keys and the owned RenoDX activation lease. It never runs a second installer behind Vortex or edits staging hardlinks in place.
 
