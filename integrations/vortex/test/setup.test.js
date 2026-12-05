@@ -78,7 +78,7 @@ test('one-click setup installs the bundle, fetches each requirement route, then 
   selectors:{activeGameId:()=>GAME,activeProfile:()=>profile,downloadPathForGame:()=>temp},actions:{setModsEnabled:async(a,p,ids,on)=>{if(on)enabled.push(...ids);}}},
   {bundle,home,tempRoot:path.join(temp,'work'),editionFor:async()=>'Steam',pollMs:10,watchMs:5000,fetch:async(u,accepted,file)=>{await fs.writeFile(file,'runtime');return hash('runtime');}});
  assert.equal(await setup.run(),true,JSON.stringify(log));
- assert.deepEqual(log,['import:MCD2-Graphics-Vortex-candidate.setup.zip','install','import:MCD2 Graphics requirement - DLSSRuntime 1','install','import:fg-windows-candidate.zip','install','nexus:nxm://minecraftdungeons2/mods/2/files/588:true','deploy']);
+ assert.deepEqual(log,['import:MCD2-Graphics-Vortex-candidate.setup-'+identity(c).slice(0,8)+'.zip','install','import:MCD2 Graphics requirement - DLSSRuntime 1','install','import:fg-windows-candidate.zip','install','nexus:nxm://minecraftdungeons2/mods/2/files/588:true','deploy']);
  assert.deepEqual(opened,['https://github.com/o/r/actions/runs/1/artifacts/2']);assert.equal(enabled.length,4);
 });
 
@@ -107,6 +107,18 @@ test('an update keeps requirements the new package still accepts and disables th
   {bundle,tempRoot:path.join(temp,'w'),editionFor:async()=>'Steam',pollMs:5,watchMs:2000,fetch:async()=>{fetched++;}});
  assert.equal(await setup.run(),true);assert.equal(fetched,0);
  assert.deepEqual(changes,[[false,['old']],[true,['dlss','next']]]);
+});
+
+test('an earlier import of the same package build is installed again, never re-imported under the same name',async t=>{
+ const root=await fixture(t),temp=await fixture(t),c=contract();c.dependencies=[];await put(root,c.editionProfiles.Steam.shipping,'game');
+ const bundle=await put(temp,'b.zip',zip({'mcd2-install.json':Buffer.from(JSON.stringify(c))}));const name='MCD2-Graphics-Vortex-candidate.setup-'+identity(c).slice(0,8)+'.zip';
+ const mods={},state={settings:{gameMode:{discovered:{[GAME]:{path:root}}},mods:{activator:{[GAME]:'hardlink_activator'}}},persistent:{mods:{[GAME]:mods},downloads:{files:{earlier:{state:'finished',localPath:name}}}}};
+ const events=new EventEmitter(),log=[];events.on('import-downloads',()=>log.push('import'));
+ events.on('start-install-download',(id,o,cb)=>{log.push('install:'+id);mods.p={id:'p',state:'installed',type:'mcd2-graphics-root',attributes:{mcd2PackageRole:'payload',mcd2InstallContract:c,mcd2Edition:'Steam',mcd2Files:c.payload}};cb(null,'p');});
+ events.on('deploy-mods',cb=>cb(null));
+ const api={events,getState:()=>state,store:{dispatch:()=>{}},sendNotification:()=>{},showErrorNotification:(x,e)=>{throw e;}};
+ const setup=createSetup(api,{util:{getCurrentActivator:()=>({id:'hardlink_activator'})},selectors:{activeGameId:()=>GAME,activeProfile:()=>({id:'q',gameId:GAME,modState:{}}),downloadPathForGame:()=>temp},actions:{setModsEnabled:async()=>{}}},{bundle,editionFor:async()=>'Steam',pollMs:5,watchMs:1000});
+ assert.equal(await setup.run(),true);assert.deepEqual(log,['install:earlier']);
 });
 
 test('setup stops with the standalone handoff instead of installing over it',async t=>{

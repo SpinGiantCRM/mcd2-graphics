@@ -23,13 +23,13 @@ The development companion works alongside [ewanhowell5195's game extension](http
 
 That one click installs the bundled package and every pinned requirement, verifies each file, enables them and deploys:
 
-- Approved publisher files (NVIDIA DLSS and Streamline, AMD FSR, RenoDX) are downloaded by the companion, hash-checked and handed to Vortex.
+- Approved publisher files (NVIDIA DLSS and Streamline, AMD FSR, RenoDX, the tested framework) are downloaded by the companion, hash-checked and handed to Vortex.
 - Nexus files (Blueprint Loader, DLSS Enabler) use your Vortex login. Premium downloads start by themselves; free accounts click **Slow download** once per file on the page Vortex opens.
-- The tested ReShade framework is a GitHub build artifact. Its page opens in your browser (GitHub sign-in required); once it is in your Downloads folder, Vortex picks it up automatically.
+- The tested ReShade framework is downloaded directly from this repository at a fixed commit and hash-checked. If a build only has it as a CI artifact, its page opens in your browser instead (GitHub sign-in required) and Vortex picks the download up from your Downloads folder.
 - Hardlink Deployment is selected automatically if no method was chosen. If another method is active, the companion explains how to switch.
 - If a standalone installation is present, setup stops and asks you to choose **Prepare for Vortex** in the standalone installer first. Then choose **Install** in the MCD2 Graphics notification.
 
-Requirements already present in the game folder (for example shared files kept by Prepare for Vortex) are reused, not downloaded again. If setup is interrupted, the notification offers **Resume**.
+Requirements already present in the game folder (for example shared files kept by Prepare for Vortex) are reused, not downloaded again. Updating works the same way: install the newer extension and choose Install; requirements the new version still accepts are kept, and the old package is disabled. If setup is interrupted, the notification offers **Resume**.
 
 **Manual route:** the separate companion ZIP plus `MCD2-Graphics-Vortex.zip` still work as before: install the companion as an extension, then install the Vortex package as a mod. Installing the package also starts the automatic requirement step.
 

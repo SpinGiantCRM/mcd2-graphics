@@ -130,8 +130,14 @@ function createSetup(api,{util,selectors,actions},options={}){
       api.sendNotification({id:NOTE,type:'warning',title:'MCD2 Graphics is installed by another manager',message:owner.next,actions:[{title:'Install',action:dismiss=>{dismiss();run();}}]});
       await api.showDialog('info','MCD2 Graphics is installed by another manager',{text:owner.next+'\n\nAfterwards, choose Install in the MCD2 Graphics notification.'},[{label:'Close'}]);return false;}
      note('Installing MCD2 Graphics '+bundle.contract.packageVersion+'…');
-     await fsp.mkdir(o.tempRoot,{recursive:true});const copy=path.join(o.tempRoot,'MCD2-Graphics-Vortex-'+bundle.contract.packageVersion+'.zip');await fsp.copyFile(o.bundle,copy);
-     await importAndInstall(copy);payload=currentPayload(bundle);
+     // The name carries the contract identity: two builds with one version label
+     // never collide (Vortex would ask to replace the file and the mod), and an
+     // identical earlier import is installed again instead of re-imported.
+     const name='MCD2-Graphics-Vortex-'+bundle.contract.packageVersion+'-'+identity(bundle.contract).slice(0,8)+'.zip';
+     const previous=Object.entries(state().persistent.downloads?.files??{}).find(([,d])=>d.state==='finished'&&d.localPath===name);
+     if(previous)await installDownload(previous[0]);
+     else{await fsp.mkdir(o.tempRoot,{recursive:true});const copy=path.join(o.tempRoot,name);await fsp.copyFile(o.bundle,copy);await importAndInstall(copy);}
+     payload=currentPayload(bundle);
     }
     if(!payload)return false;
     const contract=readContract(JSON.stringify(payload.attributes.mcd2InstallContract));

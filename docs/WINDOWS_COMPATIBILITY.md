@@ -1156,7 +1156,10 @@ override is used. Other disabled addons and calibration values are preserved.
 The lease retains original/last key values and missing-versus-empty state,
 survives ReShade's delayed config save, and permanently yields on observed
 external edits. A Yielded lease owns nothing: Uninstall, Prepare for Vortex and
-Vortex purge retire only the lease file and never edit ReShade.ini. (Before
+Vortex purge retire only the lease file and never edit ReShade.ini. Only a player's change to
+HDR Output in the game menu during that process may replace a Yielded lease;
+the current ReShade value then becomes the new original, so the earlier external
+edit is kept as the baseline. Ordinary settings revisions never reacquire. (Before
 5 December 2026 a Yielded lease blocked removal permanently; the Windows
 26808837 qualification hit this after ReShade rewrote `DisabledAddons`.) Corrupt ownership or ambiguous/redirected configuration fails closed.
 Management supports the normal game-bin ReShade.ini only; BasePath/environment
@@ -1379,3 +1382,33 @@ Installer-only revisions retain exact native/UI payload hashes and pin their own
 The Vortex companion delegates deployment to stock `hardlink_activator`. Its directly awaited externalChanges/prepare/finalize/prePurge/purge/postPurge boundaries carry the checks; ordinary asynchronous pre-events in Vortex 2.9.0 swallow rejections and cannot supply the safety gate. Preserve stock activator identity, manifests, same-filesystem requirements and non-MCD2 behaviour. Restore startup keys/RenoDX leases before removal, and restore any owned prior proxy only after deployment links are gone. Keep interrupted-removal journals until cleanup succeeds. Never mutate a deployed hardlink in place.
 
 The installer [manager guide](INSTALLER_MANAGERS.md) distinguishes source/fixture checks from outstanding live Windows/Linux/Vortex and Game Pass checks. No benchmarks or graphics-runtime qualification follows from packaging or filesystem fixtures.
+
+### MFG presenter routing on native Windows (5 December 2026)
+
+Owner 4 (MFG: any DLSS/FSR mix, including FSR-only) must reach `create_swap`
+and the MFG bridge's presenter, exactly like owner 2 (AMD FG). Native Windows
+previously wrapped every non-AMD factory with the NVIDIA presentation wrapper,
+so MFG never ran on Windows (Wine took `attach()` and worked). Only the
+NVIDIA-only owner uses that wrapper. FSR counts use the software backend on any
+GPU; DLSS counts still require a native NVIDIA device, reflected in the mixed
+capability mask. `tests/test_fsr_fg_game_bridge.py` pins the route.
+
+### AMD FG retirement and host-recording leases
+
+A host command list that recorded the scene copy keeps a lease until the
+framework stamps a successful Reset. Leases cover only our scene-copy resources,
+never SDK state. Retirement therefore completes on SDK success while leased
+copies stay allocated; they are reused if FG resumes and freed by a later
+retirement with no leases, or at exit. Never free them from a recording
+callback: `fg_scene::cleanup()` waits on the GPU. Retirement logging is
+change-only (plus a 5-second heartbeat) with `awaitingReset`/`unprovenReset`.
+
+### Framework download
+
+The exact tested framework for a pinned native artifact may be committed under
+`qualification/fg-release/dependencies/framework/<sha256>/` with its build
+receipt, licence and source note, and listed in
+`qualification/providers/framework-downloads.json`. The assembler then publishes
+a direct acquisition at a fixed-commit `raw.githubusercontent.com` URL. It stays
+a separate dependency download outside every installer archive; hashes are
+still enforced. CI artifacts need GitHub sign-in and expire.
