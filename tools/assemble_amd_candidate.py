@@ -211,7 +211,21 @@ def assemble(archive, archive_sha, source_commit, output, version, artifact_url)
             # needs no GitHub sign-in and never expires. Hashes are still enforced.
             hosted=ROOT/'qualification/providers/framework-downloads.json'
             if hosted.exists():
-                entry=json.loads(hosted.read_text()).get('frameworks',{}).get(framework['sha256'])
+                frameworks=json.loads(hosted.read_text()).get('frameworks',{})
+                entry=frameworks.get(framework['sha256'])
+                # The framework is rebuilt with every native artifact and its bytes
+                # are not reproducible. When this artifact's framework comes from the
+                # same source commit and patch set as a committed, tested copy, keep
+                # pinning that copy instead of churning to untested bytes.
+                if not entry and 'experimental-reshade/build-receipt.json' in content:
+                    built=json.loads(content['experimental-reshade/build-receipt.json'])
+                    same=lambda r:all(r.get(k)==built.get(k) for k in ('commit','patchSHA256','additionalPatchSHA256','configuration'))
+                    for hosted_sha,candidate in frameworks.items():
+                        hosted_receipt=ROOT/Path(candidate.get('path','')).parent/'build-receipt.json'
+                        if hosted_receipt.exists() and same(json.loads(hosted_receipt.read_text())) and built.get('commit'):
+                            framework["sha256"]=hosted_sha;entry=candidate;
+                            framework['compatibilityNote']='Committed tested build of the same PR435 source and patches as this artifact; downloaded directly. Installed separately as d3d12.asi.'
+                            break
                 if entry:
                     if not re.fullmatch('[a-f0-9]{40}',entry.get('commit','')) or not re.fullmatch(r'qualification/fg-release/dependencies/framework/[a-f0-9]{64}/ReShade64\.dll',entry.get('path','')) or framework['sha256'] not in entry['path']:
                         raise ValueError('Invalid hosted framework entry')

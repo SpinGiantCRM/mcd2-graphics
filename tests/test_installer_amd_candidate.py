@@ -129,6 +129,24 @@ class CandidateAssemblyTests(unittest.TestCase):
         real=json.loads((ROOT/'qualification/providers/framework-downloads.json').read_text())['frameworks']
         for digest,entry in real.items():
             self.assertEqual(sha((ROOT/entry['path']).read_bytes()),digest)
+    def test_same_source_framework_rebuild_keeps_the_committed_tested_copy(self):
+        self.complete_mfg_inputs()
+        receipt={'commit':'c'*40,'patchSHA256':'d'*64,'additionalPatchSHA256':{'x':'e'*64},'configuration':'Release x64 full addon support'}
+        self.content['experimental-reshade/build-receipt.json']=json.dumps(receipt).encode()
+        ui=json.loads(self.content['ui/build-receipt.json']);ui['version']='0.5.0-integration.dev.5';self.content['ui/build-receipt.json']=json.dumps(ui).encode()
+        d4=self.root/'qualification/providers/dev4-upgrade-files.json';d4.write_bytes((ROOT/'qualification/providers/dev4-upgrade-files.json').read_bytes())
+        tested='f'*64;folder=self.root/f'qualification/fg-release/dependencies/framework/{tested}';folder.mkdir(parents=True)
+        (folder/'build-receipt.json').write_text(json.dumps(receipt))
+        path=f'qualification/fg-release/dependencies/framework/{tested}/ReShade64.dll'
+        (self.root/'qualification/providers/framework-downloads.json').write_text(json.dumps({'schemaVersion':1,'frameworks':{tested:{'commit':'b'*40,'path':path}}}))
+        self.build(version='0.5.0-integration.dev.5')
+        reshade=json.loads((self.out/'dependencies.lock.json').read_text())['dependencies']['ReShade']
+        self.assertEqual(reshade['sha256'],tested)
+        self.assertEqual(reshade['acquisition']['method'],'direct')
+        changed=dict(receipt,patchSHA256='0'*64);self.content['experimental-reshade/build-receipt.json']=json.dumps(changed).encode()
+        import shutil;shutil.rmtree(self.out);self.build(version='0.5.0-integration.dev.5')
+        reshade=json.loads((self.out/'dependencies.lock.json').read_text())['dependencies']['ReShade']
+        self.assertEqual(reshade['sha256'],sha(b'framework fixture'));self.assertEqual(reshade['acquisition']['method'],'browser')
     def test_dev5_native_rebuild_upgrades_dev5_and_dev4_installs(self):
         self.complete_mfg_inputs()
         ui=json.loads(self.content['ui/build-receipt.json']);ui['version']='0.5.0-integration.dev.5';self.content['ui/build-receipt.json']=json.dumps(ui).encode()
