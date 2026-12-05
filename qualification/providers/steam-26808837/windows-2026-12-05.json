@@ -1,33 +1,185 @@
 {
-  "schema": "windows-amd-26808837-qualification-v1",
-  "dateLocal": "2026-12-05",
-  "candidate": "0.5.0-integration.dev.5-install.1",
-  "decision": "PASS_WITH_FG_FAIL",
-  "installerRun": {"run": 47069980176, "artifact": 15700813093, "headSha": "52d1a6b", "installerSHA256": "ff032da7069d2f2ba3c0b8901d466a646ee3acdb3bdcc45b29dcd85b2beb2aa7", "contractSHA256": "72cace5988381007481c0bfc990c833831dacaa9c87d112ffa6a92b0ba88e8a2", "manifestSHA256": "a690392ffb09d99e7cac8909a04d2d260eb48e92353c29b107b5bc4ef91f347b", "dependencyLockSHA256": "11748c3684b4e51aea08ee07e9e5cd1c0a557e00723e9176f50d05cbb102b570"},
-  "nativePayload": {"run": 47061639851, "artifact": 15697164382, "sourceCommit": "4ab8e30a9dc089fb9afef1d727a5a3714ced8cd5", "archiveSHA256": "68ddb7260dcb97f384121fd9e4bec7cf008ba332d8965411cc22c850bb7211d8"},
-  "framework": {"file": "experimental-reshade/ReShade64.dll", "sha256": "94f2543fd86d052b802e695bf7e3f336b81efacd84ef2971b2e1bedff45d3541"},
-  "requirements": {"BlueprintLoader": {"version": "2.8", "archiveSHA256": "5531f449e54d898a5a10a767dcbfa22b0c19e883fdb43aa9ff60133aa068fd12"}, "MfgSoftwareRuntime": {"version": "4.9.0", "archiveSHA256": "6ff1ff8fab240557cbee48a7ae67e08264d42b435b3b0bd24bcdea9903ade9f7"}},
-  "game": {"steamBuild": 26808837, "version": "1.2.2.0", "shippingSHA256": "87ca655a077bd8ad4b9fdcaf0175520fba4b49357124fead7e82ec208e4b0680"},
-  "machine": {"os": "Windows 11 10.0.26200", "gpu": "AMD Radeon 860M", "driver": "32.0.32029.2010", "output": "1920x1200 SDR Windowed Full Screen"},
-  "input": "Synthesized Win32 mouse/keyboard and UI Automation; no physical input claim",
-  "install": {"route": "standalone upgrade over 0.4.0-amd.dev.25", "result": "PASS", "ownedFilesVerified": 20, "ownedFilesMismatched": 0, "multiFileDialogNote": "Importing three absolute paths in one dialog entry imported only the first; one file per import worked"},
-  "checks": {
-    "startup": "PASS",
-    "modsPageAndAdvancedTabs": "PASS",
-    "videoRows": "PASS",
-    "fsrSr": {"result": "PASS_BOUNDED", "version": "3.1.5", "renderScalePercent": 70, "samples": [[1470, "19:42:21"], [2584, "19:42:59"]]},
-    "antiLag2": {"result": "PASS_BOUNDED", "amdFramesSample": 4233},
-    "native": {"result": "PASS_BOUNDED", "srEvaluations": 0},
-    "nativeToFsr": {"result": "PASS", "samples": [294, 1010]},
-    "fgOffRecovery": "PASS",
-    "focusLoss": {"result": "PASS_BOUNDED", "pairs": 4, "blackLinesObserved": false, "crashObserved": false},
-    "fsrFg2xSdr": {"result": "FAIL", "runtimePhase": 2, "fgOutcomes": 894, "prepared": 0, "images": 0, "generatedPresents": 0, "cause": "No admitted SDR tone-map draw on 1.2.2.0; sampled backbuffer draws were UI only", "captureSwitchRestoredSHA256": "492c4233a4803fe3bcf1b472727ec142ec1d242669030bb7d95b735c22398ca0"},
-    "fsrMfg": "NOT_RUN_BLOCKED_BY_SDR_ADMISSION",
-    "frameOrder": "NOT_RUN",
-    "saveAndQuitToDesktop": [{"exitCodeHex": "00000000", "secondsAfterConfirm": 9.9, "heldProcessHandle": true}, {"exitCodeHex": "00000000", "secondsAfterConfirm": 9.7, "heldProcessHandle": true}],
-    "newCrashReports": 0,
-    "preferencesRestored": true,
-    "notRun": ["resize", "HDR switching", "travel", "long session", "upgrade over dev.4", "Game Pass", "NVIDIA features"]
+ "schema": "windows-amd-26808837-qualification-v1",
+ "dateLocal": "2026-12-05",
+ "candidate": "0.5.0-integration.dev.5-install.1",
+ "decision": "PASS_WITH_KNOWN_ISSUES_AFTER_NATIVE1",
+ "installerRun": {
+  "run": 47069980176,
+  "artifact": 15700813093,
+  "headSha": "52d1a6b",
+  "installerSHA256": "ff032da7069d2f2ba3c0b8901d466a646ee3acdb3bdcc45b29dcd85b2beb2aa7",
+  "contractSHA256": "72cace5988381007481c0bfc990c833831dacaa9c87d112ffa6a92b0ba88e8a2",
+  "manifestSHA256": "a690392ffb09d99e7cac8909a04d2d260eb48e92353c29b107b5bc4ef91f347b",
+  "dependencyLockSHA256": "11748c3684b4e51aea08ee07e9e5cd1c0a557e00723e9176f50d05cbb102b570"
+ },
+ "nativePayload": {
+  "run": 47061639851,
+  "artifact": 15697164382,
+  "sourceCommit": "4ab8e30a9dc089fb9afef1d727a5a3714ced8cd5",
+  "archiveSHA256": "68ddb7260dcb97f384121fd9e4bec7cf008ba332d8965411cc22c850bb7211d8"
+ },
+ "framework": {
+  "file": "experimental-reshade/ReShade64.dll",
+  "sha256": "94f2543fd86d052b802e695bf7e3f336b81efacd84ef2971b2e1bedff45d3541"
+ },
+ "requirements": {
+  "BlueprintLoader": {
+   "version": "2.8",
+   "archiveSHA256": "5531f449e54d898a5a10a767dcbfa22b0c19e883fdb43aa9ff60133aa068fd12"
   },
-  "playerOrAccountSavesTouched": false
+  "MfgSoftwareRuntime": {
+   "version": "4.9.0",
+   "archiveSHA256": "6ff1ff8fab240557cbee48a7ae67e08264d42b435b3b0bd24bcdea9903ade9f7"
+  }
+ },
+ "game": {
+  "steamBuild": 26808837,
+  "version": "1.2.2.0",
+  "shippingSHA256": "87ca655a077bd8ad4b9fdcaf0175520fba4b49357124fead7e82ec208e4b0680"
+ },
+ "machine": {
+  "os": "Windows 11 10.0.26200",
+  "gpu": "AMD Radeon 860M",
+  "driver": "32.0.32029.2010",
+  "output": "1920x1200 SDR Windowed Full Screen"
+ },
+ "input": "Synthesized Win32 mouse/keyboard and UI Automation; no physical input claim",
+ "install": {
+  "route": "standalone upgrade over 0.4.0-amd.dev.25",
+  "result": "PASS",
+  "ownedFilesVerified": 20,
+  "ownedFilesMismatched": 0,
+  "multiFileDialogNote": "Importing three absolute paths in one dialog entry imported only the first; one file per import worked"
+ },
+ "checks": {
+  "startup": "PASS",
+  "modsPageAndAdvancedTabs": "PASS",
+  "videoRows": "PASS",
+  "fsrSr": {
+   "result": "PASS_BOUNDED",
+   "version": "3.1.5",
+   "renderScalePercent": 70,
+   "samples": [
+    [
+     1470,
+     "19:42:21"
+    ],
+    [
+     2584,
+     "19:42:59"
+    ]
+   ]
+  },
+  "antiLag2": {
+   "result": "PASS_BOUNDED",
+   "amdFramesSample": 4233
+  },
+  "native": {
+   "result": "PASS_BOUNDED",
+   "srEvaluations": 0
+  },
+  "nativeToFsr": {
+   "result": "PASS",
+   "samples": [
+    294,
+    1010
+   ]
+  },
+  "fgOffRecovery": "PASS",
+  "focusLoss": {
+   "result": "PASS_BOUNDED",
+   "pairs": 4,
+   "blackLinesObserved": false,
+   "crashObserved": false
+  },
+  "fsrFg2xSdr": {
+   "result": "FAIL",
+   "runtimePhase": 2,
+   "fgOutcomes": 894,
+   "prepared": 0,
+   "images": 0,
+   "generatedPresents": 0,
+   "cause": "No admitted SDR tone-map draw on 1.2.2.0; sampled backbuffer draws were UI only",
+   "captureSwitchRestoredSHA256": "492c4233a4803fe3bcf1b472727ec142ec1d242669030bb7d95b735c22398ca0"
+  },
+  "fsrMfg": "NOT_RUN_BLOCKED_BY_SDR_ADMISSION",
+  "frameOrder": "NOT_RUN",
+  "saveAndQuitToDesktop": [
+   {
+    "exitCodeHex": "00000000",
+    "secondsAfterConfirm": 9.9,
+    "heldProcessHandle": true
+   },
+   {
+    "exitCodeHex": "00000000",
+    "secondsAfterConfirm": 9.7,
+    "heldProcessHandle": true
+   }
+  ],
+  "newCrashReports": 0,
+  "preferencesRestored": true,
+  "notRun": [
+   "resize",
+   "HDR switching",
+   "travel",
+   "long session",
+   "upgrade over dev.4",
+   "Game Pass",
+   "NVIDIA features"
+  ]
+ },
+ "playerOrAccountSavesTouched": false,
+ "followUp": {
+  "candidate": "0.5.0-integration.dev.5-native.1-install.1",
+  "nativeRun": 47508093088,
+  "nativeArtifact": 15927986560,
+  "frameworkSHA256": "82c97a3519aa2f89794ff441a0814f677b1cb76e1bbe43bc3bd5afeaeb614784",
+  "installerRuns": [
+   47509401979,
+   47509570657
+  ],
+  "sdrToneMapShaders": {
+   "sharpeningOff": "e4e617d7",
+   "sharpeningOn": "cc83726a",
+   "followingUi": "90a70e52",
+   "bytecodeSignaturesCompared": false
+  },
+  "fsrFg2xSdr": {
+   "result": "PASS_BOUNDED",
+   "providerFrames": 1272,
+   "prepared": 1272,
+   "images": 1272,
+   "generatedPresents": 1271,
+   "errors": 0,
+   "faults": 0
+  },
+  "fsrMfg3x": {
+   "result": "FAIL_ON_RADEON",
+   "adapterSupport": 6,
+   "deviceBinding": -1,
+   "runtimePhase": 6,
+   "menuOffersUnsupportedCounts": true
+  },
+  "liveSwitch2xTo3x": {
+   "stuckRetirementLogLines": 23541,
+   "exitCodeHex": "00000000"
+  },
+  "yieldedLeaseRemoval": "FIXED_AND_PASS",
+  "frameworkUpgradeFromDev5": "FIXED_AND_PASS",
+  "vortex": {
+   "oneClickInstall": "PASS",
+   "directDownloadVerified": "DLSSRuntime",
+   "existingDownloadReused": true,
+   "hardlinkedFiles": 20,
+   "removalRestoresStartupAndProxy": true,
+   "notLive": [
+    "clean machine Nexus/browser routes",
+    "profile switch",
+    "interrupted deployment",
+    "Vortex to standalone"
+   ]
+  },
+  "renodxActiveInSdrAfterReShadeRewrite": "OPEN",
+  "linuxRequalificationRequired": true
+ }
 }

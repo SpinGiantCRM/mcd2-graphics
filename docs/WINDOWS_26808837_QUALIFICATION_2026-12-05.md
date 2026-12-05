@@ -1,8 +1,11 @@
 # Windows/Radeon qualification, Steam build 26808837 — 5 December 2026
 
-**PASS for startup, menus, FSR/Native SR, Anti-Lag 2, focus and exit. FAIL for FSR frame
-generation in SDR (and therefore FSR MFG 3x-6x) on this game build.** Bounded, one machine,
-one stationary hub scene. Not a release qualification; no benchmark.
+**dev.5 (as published on PR #62): PASS for startup, menus, FSR/Native SR, Anti-Lag 2, focus and
+exit; FAIL for FSR frame generation in SDR.** Fixed and re-tested the same day as
+**`0.5.0-integration.dev.5-native.1-install.1`**: FSR FG 2x now works in SDR, and standalone ↔
+Vortex transitions work. See [Follow-up](#follow-up-dev5-native1). Bounded, one machine, one
+stationary hub scene. Not a release qualification; no benchmark. **Linux requalification is
+required** for the native change.
 
 ## Exact inputs
 
@@ -44,19 +47,61 @@ or keyboard claim.
 | Resize, HDR switch, travel, long session, upgrade over dev.4 | NOT RUN | No HDR display; no dev.4 install present; travel and resize not exercised. |
 | NVIDIA features | NOT AVAILABLE | Radeon hardware. |
 
-## Defect: FSR FG never admits the SDR scene on 1.2.2.0
+## Defect 1: FSR FG never admitted the SDR scene on 1.2.2.0 (fixed in native.1)
 
-`qualifiedSdrSceneShader` (`src/providers/fg_output_contract.hpp`) accepts only the two
+`qualifiedSdrSceneShader` (`src/providers/fg_output_contract.hpp`) accepted only the two
 Steam 25754144 tone-map permutations `088c6818` / `f7e35ae7`. With the shipped read-only capture
-switch (`FGGuideCapture.ini` `Enabled=1`, restored byte-for-byte afterwards) a gameplay frame on
-1.2.2.0 showed only UI quads and text (6-, 54-, 114-element indexed, blended) drawing into the
-backbuffer — no full-screen 3-element tone-map draw at all. The scene appears to be composited
-differently on this build, so no SDR frame is ever admitted. The Linux trial ran HDR only, which
-uses a different admission path, so this was not visible there.
+switch (`FGGuideCapture.ini` `Enabled=1`, restored byte-for-byte afterwards) the first draw into
+the backbuffer each gameplay frame on 1.2.2.0 is a full-screen, unblended, RGB-mask, 3-element
+indexed draw with pixel shader **`e4e617d7`** (game sharpening 0) or **`cc83726a`** (sharpening
+51%), followed by the same UI shader `90a70e52` as 25754144. Leading bindings match (65536-byte
+View b1 CBV, 1920x1200 scene input). Both were added; the runtime View b1 identity check still
+gates admission. Shader bytecode signatures were not compared (no private inspection addon was
+used). The Linux trial ran HDR only, which uses a different admission path.
 
-A fix needs the new SDR composition identified (shader identity, bindings and outputs) under the
-same no-replacement rules, then Linux and Windows re-runs. Until then FSR FG/MFG on SDR displays
-should be described as unavailable on 1.2.2.0.
+The first diagnosis sample was taken while RenoDX was active (see Defect 3). RenoDX redirects the
+tone map, so that sample showed no full-screen draw at all; the capture above was repeated with
+RenoDX disabled, and FG still generated nothing on dev.5. RenoDX was therefore not the cause.
+
+## Defect 2: a yielded RenoDX lease blocked removal forever (fixed)
+
+ReShade rewrote `[ADDON] DisabledAddons` during play (to `Effect Runtime Sync,Generic Depth`),
+dropping the mod's `RenoDX@renodx-ue-extended.addon64` token. The runtime correctly yielded the
+lease (phase 4). Both the standalone installer and the Vortex companion then treated phase 4 as a
+conflict, so **Prepare for Vortex and Uninstall failed every time** with "RenoDX activation
+ownership could not be verified". A yielded lease owns nothing, so removal now retires only the
+lease and never edits ReShade.ini. Covered by installer-core (Windows and Linux CI) and companion
+tests.
+
+## Defect 3: RenoDX active in SDR after ReShade's rewrite (open)
+
+Because of that rewrite, RenoDX loaded in SDR sessions (backbuffer colour space 3, RenoDX shader
+injection in ReShade.log) although HDR was Off. This test machine's ReShade.ini now has the token
+back (`Effect Runtime Sync,Generic Depth,RenoDX@renodx-ue-extended.addon64`), matching the mod's
+SDR intent. Why the framework's config save drops the token is not established; needs a source
+look at the activation write versus ReShade's delayed save.
+
+## Follow-up: dev.5-native.1
+
+Inputs: FG Windows candidate run 47508093088 (artifact 15927986560, framework `82c97a35…`, a
+non-reproducible rebuild of the same source); installers from AMD development installer
+candidate run 47509401979 / 47509570657 (same product code). UI bytes are unchanged (dev.5).
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Upgrade dev.5 → native.1 (standalone) | PASS | First attempt refused the installed dev.5 framework ("An existing dependency differs"); fixed by admitting the dev.5 framework for upgrade. Then "Installed and verified". |
+| **FSR FG 2x, SDR** | **PASS, bounded** | Overlay "Frame Generation: FSR Active". FG log: 1,271 generated presents for 1,272 provider frames, prepared = images = 1,272, 0 errors/faults/warnings. |
+| FSR MFG 3x | FAIL on Radeon | Requires restart (RestartRequired=1). After restart the session routes through the NVIDIA swapchain path: `swapchain-rendering-adapter-support=6`, `pre-swapchain-device-binding=-1`, FG runtime Phase 6. Windows MFG needs NVIDIA (as documented); **the menu still offers 3x–6x on Radeon**, which is a UI capability defect. |
+| 2x → 3x live switch | Stuck retirement, exit OK | The 2x presenter waited on one scene lease (`recordedSceneLeases:1, sceneGPUComplete:0`) and logged it on every present (~23,500 lines). Save and quit still exited 0. |
+| Prepare for Vortex (with yielded lease) | PASS | "Ready for Vortex": owned files and private DLSS removed, shared requirements kept, lease retired, ReShade.ini untouched. |
+| Vortex one-click install | PASS | Extension loaded, single Install dialog, bundled package imported and installed, private DLSS runtime downloaded from NVIDIA's pinned URL and verified, 20 files hardlinked, receipt `owner vortex, phase active`, startup keys applied. Second run (after fixes) reused the existing download and showed no deploy error. |
+| Vortex removal | PASS | Removing the package restored startup keys and the previous `dxgi.dll` and kept the journal until the private DLSS requirement was removed; then ownership was fully released. |
+| Game from Vortex deployment | PASS, bounded | FSR SR 1344x840 → 1920x1200, Anti-Lag 2 frames advancing, Save and quit exit 0. |
+| Exits this session | PASS | Seven held-handle exits, all `0x00000000`, 8–16 s after Confirm (one recorder was interrupted). No new crash report. |
+
+Not live-tested in Vortex: a clean machine without shared requirements (the Nexus `nxm` and
+browser/Downloads routes are covered by fixtures; the `nxm` file ids were verified by real
+downloads), profile switching, interrupted deployment and Vortex → standalone.
 
 ## Other observations
 
@@ -64,5 +109,7 @@ should be described as unavailable on 1.2.2.0.
   rising; cosmetic, counters are authoritative.
 - With Vortex auto-install on, downloading DLSS Enabler through Vortex installs it as an ordinary
   mod into `~mods/version/version.dll`. Harmless but wrong; the Vortex work should claim it.
+
+Final machine state: Vortex owns the native.1 install with preferences restored (FSR custom 70%, FG Off, diagnostics off).
 
 Machine-readable record: [windows-2026-12-05.json](../qualification/providers/steam-26808837/windows-2026-12-05.json).

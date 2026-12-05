@@ -45,3 +45,19 @@ DLSS SR, Reflex, DLSS 2x, DRS preset C, mixed modes, and optionally MFG Ada Unlo
 3x-6x. A Radeon laptop cannot qualify these. Game Pass stays pinned to 1.1.3.0.
 
 Re-run Linux for any change to native code, UI, shaders, engine layout or payload hashes.
+
+## After dev.5-native.1 (5 December 2026)
+
+Candidate `0.5.0-integration.dev.5-native.1-install.1` changes native code (SDR FG admission), so
+**Linux must be re-run** on that exact artifact (FG Windows candidate run 47508093088; the
+framework is `82c97a35…` from that run):
+
+- [ ] Startup, menus, DLSS SR and FSR SR on 1.2.2.0.
+- [ ] FSR FG 2x in **SDR** and HDR; FSR MFG 3x-6x; DLSS FG 2x; mixed splits.
+- [ ] Upgrade from dev.5 (framework replacement) and dev.4; Uninstall/Prepare for Vortex with a yielded RenoDX lease.
+- [ ] Save and quit exit codes.
+
+Windows still open: MFG on NVIDIA hardware; Vortex on a clean machine (Nexus and browser
+routes), profile switch, interrupted deployment, Vortex → standalone; RenoDX token loss
+(Defect 3); stuck 2x retirement on a live 2x → 3x switch; menu offering MFG counts a Radeon
+cannot start.
