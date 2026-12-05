@@ -18,6 +18,9 @@ on:
       - 'qualification/providers/windows-dev25/dependencies-*.lock.json'
       - 'qualification/providers/steam-26808837/dependencies-*.lock.json'
       - 'qualification/providers/dev4-upgrade-files.json'
+      - 'qualification/providers/dev5*-upgrade-files.json'
+      - 'qualification/providers/framework-downloads.json'
+      - 'qualification/fg-release/dependencies/framework/**'
   workflow_dispatch:
     inputs:
       qualification_receipt:

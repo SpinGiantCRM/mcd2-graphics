@@ -113,6 +113,22 @@ class CandidateAssemblyTests(unittest.TestCase):
         for name in ('0.5.0-integration.dev.4','0.5.0-integration.dev.4-install.1'):
             self.assertEqual(prior[name],json.loads(p.read_text())['files'])
         self.assertEqual(lock['dependencies']['ReShade']['acquisition'],{'method':'browser','url':self.url})
+    def test_hosted_framework_copy_is_downloaded_directly_at_a_fixed_commit(self):
+        pin=sha(b'framework fixture');path=f'qualification/fg-release/dependencies/framework/{pin}/ReShade64.dll'
+        self.complete_mfg_inputs()
+        hosted=self.root/'qualification/providers/framework-downloads.json';hosted.parent.mkdir(parents=True,exist_ok=True)
+        hosted.write_text(json.dumps({'schemaVersion':1,'frameworks':{pin:{'commit':'b'*40,'path':path}}}))
+        ui=json.loads(self.content['ui/build-receipt.json']);ui['version']='0.5.0-integration.dev.5';self.content['ui/build-receipt.json']=json.dumps(ui).encode()
+        d4=self.root/'qualification/providers/dev4-upgrade-files.json';d4.write_bytes((ROOT/'qualification/providers/dev4-upgrade-files.json').read_bytes())
+        self.build(version='0.5.0-integration.dev.5')
+        reshade=json.loads((self.out/'dependencies.lock.json').read_text())['dependencies']['ReShade']
+        self.assertEqual(reshade['acquisition'],{'method':'direct','url':'https://raw.githubusercontent.com/SpinGiantCRM/mcd2-graphics/'+'b'*40+'/'+path})
+        hosted.write_text(json.dumps({'schemaVersion':1,'frameworks':{pin:{'commit':'main','path':path}}}))
+        import shutil;shutil.rmtree(self.out)
+        with self.assertRaisesRegex(ValueError,'hosted framework'):self.build(version='0.5.0-integration.dev.5')
+        real=json.loads((ROOT/'qualification/providers/framework-downloads.json').read_text())['frameworks']
+        for digest,entry in real.items():
+            self.assertEqual(sha((ROOT/entry['path']).read_bytes()),digest)
     def test_dev5_native_rebuild_upgrades_dev5_and_dev4_installs(self):
         self.complete_mfg_inputs()
         ui=json.loads(self.content['ui/build-receipt.json']);ui['version']='0.5.0-integration.dev.5';self.content['ui/build-receipt.json']=json.dumps(ui).encode()

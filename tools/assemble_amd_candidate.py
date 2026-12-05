@@ -207,6 +207,15 @@ def assemble(archive, archive_sha, source_commit, output, version, artifact_url)
         if integration:
             # A per-build framework is only in this artifact, not on the mod page.
             framework['acquisition']={'method':'browser','url':artifact_url}
+            # Prefer the committed copy of the exact tested bytes: a fixed raw URL
+            # needs no GitHub sign-in and never expires. Hashes are still enforced.
+            hosted=ROOT/'qualification/providers/framework-downloads.json'
+            if hosted.exists():
+                entry=json.loads(hosted.read_text()).get('frameworks',{}).get(framework['sha256'])
+                if entry:
+                    if not re.fullmatch('[a-f0-9]{40}',entry.get('commit','')) or not re.fullmatch(r'qualification/fg-release/dependencies/framework/[a-f0-9]{64}/ReShade64\.dll',entry.get('path','')) or framework['sha256'] not in entry['path']:
+                        raise ValueError('Invalid hosted framework entry')
+                    framework['acquisition']={'method':'direct','url':'https://raw.githubusercontent.com/SpinGiantCRM/mcd2-graphics/'+entry['commit']+'/'+entry['path']}
         for pin in admitted_frameworks:
             accepted={framework['file']:pin}
             if pin!=framework['sha256'] and accepted not in framework.setdefault('upgradeFromFileSets',[]):framework['upgradeFromFileSets'].append(accepted)
