@@ -114,7 +114,7 @@ struct Session {
  HANDLE timerEvent{},latencyEvent{},applicationEvent{},jobEvent{},jobDone{},workerThread{};
  bool working{},workerStop{},historyValid{},rawPresented{},latencyReady{},applicationWaitable{},applicationHandleIssued{};
  UINT applicationFlags{},requestedLatency{};unsigned timingFault{};HRESULT workerResult=S_OK;
- uint64_t refreshNs{},lastPresentation{},arrival{},lastOwnedNs{},jobEpoch{},jobAccepted{},jobCompleted{},latencyWaits{};
+ uint64_t refreshNs{},lastPresentation{},arrival{},lastOwnedNs{},jobEpoch{},jobAccepted{},jobCompleted{},latencyWaits{},latencyTimeouts{};
  RealCadence cadence,jobCadence;PhaseSchedule schedule;UINT jobSync{};uint64_t jobArrival{},blockedNs{};Completion jobTicket{};Identity jobIdentity{};RealPair jobPair{};Plan jobPlan{};GameTransaction jobTransaction;
  UINT jobFlags{};unsigned jobPresentCount{};std::array<uint64_t,6> jobTimes{};
  ID3D12Resource* history{},*composed{};
@@ -259,12 +259,20 @@ bool composeReal(Session& s,const DXGI_PRESENT_PARAMETERS* p){
 uint64_t outputRefresh(Session& s){IDXGIOutput* output{};DXGI_OUTPUT_DESC desc{};uint64_t result{};
  if(SUCCEEDED(s.swap->GetContainingOutput(&output))&&SUCCEEDED(output->GetDesc(&desc))){DEVMODEW mode{};mode.dmSize=sizeof(mode);if(EnumDisplaySettingsW(desc.DeviceName,ENUM_CURRENT_SETTINGS,&mode)&&mode.dmDisplayFrequency>=20&&mode.dmDisplayFrequency<=1000)result=1000000000ull/mode.dmDisplayFrequency;}drop(output);return result;}
 void updateRefresh(Session& s,uint64_t refresh){s.refreshNs=refresh;s.timingFault=refresh?0u:314u;}
-bool latencySlot(Session& s,bool nonblock=false,bool worker=false){
+// Ready: a frame-latency slot is available. TimedOut: none arrived in time; a
+// blocking Present must still present (DXGI's own Present blocks), only extra
+// generated phases are skipped. Aborted: the session closed or changed epoch.
+enum class Slot{Ready,TimedOut,Aborted};
+Slot latencyWait(Session& s,bool nonblock=false,bool worker=false){
  auto epoch=s.epoch;
- if(s.latencyReady)return true;if(!s.latencyEvent)return false;
+ if(s.latencyReady)return Slot::Ready;if(!s.latencyEvent)return Slot::TimedOut;
  auto timeout=nonblock?0u:DWORD(std::clamp<uint64_t>((s.refreshNs*4+999999)/1000000,50,250));
- gate().unlock();auto result=WaitForSingleObject(s.latencyEvent,timeout);gate().lock();s.latencyReady=result==WAIT_OBJECT_0;if(s.latencyReady)++s.latencyWaits;return s.latencyReady&&(worker||(!s.closing&&s.epoch==epoch));
+ gate().unlock();auto result=WaitForSingleObject(s.latencyEvent,timeout);gate().lock();s.latencyReady=result==WAIT_OBJECT_0;if(s.latencyReady)++s.latencyWaits;else ++s.latencyTimeouts;
+ if(!worker&&(s.closing||s.epoch!=epoch))return Slot::Aborted;
+ return s.latencyReady?Slot::Ready:Slot::TimedOut;
 }
+// Non-blocking callers only: anything but an available slot means "still drawing".
+bool latencySlot(Session& s,bool nonblock=false,bool worker=false){return latencyWait(s,nonblock,worker)==Slot::Ready;}
 HRESULT rawPresent(Session& s,UINT sync,UINT flags,bool generated){
  if(s.antiLag&&s.antiLagEnabled){auto marker=AMD::AntiLag2DX12::SetFrameGenFrameType(s.antiLag,generated);if(FAILED(marker))return marker;}
  DXGI_PRESENT_PARAMETERS full{};auto hr=s.swap->Present1(sync,flags,&full);if(hr==S_OK){s.latencyReady=false;s.rawPresented=true;s.lastPresentation=nowNs();}return hr;
@@ -294,7 +302,8 @@ DWORD WINAPI presenterWorker(void* context){auto& s=*static_cast<Session*>(conte
    // Cancellation before/while waiting never produces a catch-up burst. The
    // accepted real image is still presented; no later real image replaces it.
    if(!deadline(s,target)){generated=false;break;}
-   if(!latencySlot(s,false,true)){result=DXGI_ERROR_WAS_STILL_DRAWING;generated=false;break;}
+   // A late latency slot skips the remaining generated phases, never the frame.
+   if(latencyWait(s,false,true)!=Slot::Ready){generated=false;break;}
    if(s.epoch!=s.jobEpoch||s.closing||GetForegroundWindow()!=s.window){generated=false;break;}
    auto output=s.jobTransaction.output(s.jobIdentity,s.jobPair,slot);
    if(!output||!presentCopy(s,reinterpret_cast<ID3D12Resource*>(output),D3D12_RESOURCE_STATE_UNORDERED_ACCESS,0)){result=E_FAIL;generated=false;break;}
@@ -309,8 +318,10 @@ DWORD WINAPI presenterWorker(void* context){auto& s=*static_cast<Session*>(conte
    auto target=std::max(s.schedule.end,s.lastPresentation?s.lastPresentation+s.schedule.step:0ull);
    if(generated)deadline(s,target);
    else if(completed){gate().unlock();auto now=nowNs();if(target>now)Sleep(DWORD(std::min<uint64_t>((target-now+999999)/1000000,250)));gate().lock();}
-   if(!latencySlot(s,false,true))result=DXGI_ERROR_WAS_STILL_DRAWING;
-   else if(!presentCopy(s,s.composed,D3D12_RESOURCE_STATE_COPY_SOURCE,0))result=E_FAIL;
+   // The real image is always presented by this blocking request; DXGI applies
+   // back-pressure itself. Games treat a failed blocking Present as fatal.
+   latencyWait(s,false,true);
+   if(!presentCopy(s,s.composed,D3D12_RESOURCE_STATE_COPY_SOURCE,0))result=E_FAIL;
    else result=rawPresent(s,s.schedule.sync,s.jobFlags,false);
    if(result==S_OK){s.jobTimes[s.jobPresentCount++]=s.lastPresentation;bool identity=s.epoch==s.jobEpoch&&s.identity==s.jobIdentity;commitReal(s,identity);++s.jobCompleted;
     if(identity){s.state.active=generated&&s.jobTransaction.realPresented(s.jobIdentity,s.jobPair,true);s.state.observedAtMs=GetTickCount64();}}
@@ -380,7 +391,8 @@ HRESULT present(UINT sync,UINT flags,const DXGI_PRESENT_PARAMETERS* parameters){
   auto done=s.presentFence->GetCompletedValue();if(done==UINT64_MAX)return DXGI_ERROR_DEVICE_REMOVED;if(done<s.presentSequence)return DXGI_ERROR_WAS_STILL_DRAWING;copied=true;
  }else{
   if(s.nonblockCopy){if(!s.waitPresent(s.presentSequence))return E_FAIL;s.nonblockCopy=false;}
-  if(!latencySlot(s)||s.closing)return DXGI_ERROR_WAS_STILL_DRAWING;
+  // Blocking request: only a real abort (close or epoch change) may report it.
+  if(latencyWait(s)==Slot::Aborted||s.closing)return DXGI_ERROR_WAS_STILL_DRAWING;
   if(!composeReal(s,parameters)||!presentCopy(s,s.composed,D3D12_RESOURCE_STATE_COPY_SOURCE,s.lastWork))return E_FAIL;
  }
  auto hr=rawPresent(s,sync,flags,false);if(hr==DXGI_ERROR_WAS_STILL_DRAWING&&copied)return hr;s.nonblockCopy=false;
