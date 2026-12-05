@@ -4,7 +4,7 @@
 // contract installer and the guarded hardlink deployment; this module only
 // sequences ordinary Vortex downloads, installs and deployments.
 const fsp=require('node:fs/promises');const os=require('node:os');const path=require('node:path');const crypto=require('node:crypto');
-const {readContract,identity}=require('./contract');const {checkOwnership}=require('./ownership');const io=require('./filesystem');
+const {readContract,identity,requirementMatches}=require('./contract');const {checkOwnership}=require('./ownership');const io=require('./filesystem');
 const acquire=require('./acquire');const {memberHashes,readMember}=require('./zipscan');
 const GAME='minecraftdungeons2',TYPE='mcd2-graphics-root',HARDLINK='hardlink_activator',NOTE='mcd2-graphics-setup';
 const BUNDLE=path.join(__dirname,'..','package','MCD2-Graphics-Vortex.zip');
@@ -108,7 +108,9 @@ function createSetup(api,{util,selectors,actions},options={}){
  async function enableAndDeploy(contract){
   const profile=selectors.activeProfile(state());if(profile?.gameId!==GAME)throw Error('Activate a Minecraft Dungeons II profile, then choose Resume');
   const all=Object.values(mods()).filter(m=>m.state==='installed'&&m.type===TYPE);
-  const current=all.filter(m=>identity(m.attributes?.mcd2InstallContract)===identity(contract)).map(m=>m.id);
+  // The current package plus every requirement it still accepts; older packages
+  // and requirements it no longer accepts are disabled.
+  const current=all.filter(m=>m.attributes?.mcd2PackageRole==='payload'?identity(m.attributes.mcd2InstallContract)===identity(contract):requirementMatches(contract,m.attributes?.mcd2PackageRole,m.attributes?.mcd2Files)).map(m=>m.id);
   const stale=all.filter(m=>!current.includes(m.id)&&profile.modState?.[m.id]?.enabled).map(m=>m.id);
   if(stale.length)await actions.setModsEnabled(api,profile.id,stale,false);
   await actions.setModsEnabled(api,profile.id,current,true);

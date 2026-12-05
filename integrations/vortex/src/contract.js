@@ -16,4 +16,7 @@ function mapPath(c,edition,p){safeRelative(p);const profile=c.editionProfiles[ed
 function planDeployment(c,edition){return Object.keys(c.payload).map(p=>({type:'copy',source:'payload/'+p,destination:mapPath(c,edition,p)}));}
 function canonical(v){if(Array.isArray(v))return v.map(canonical);if(v&&typeof v==='object')return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));return v;}
 function identity(c){return crypto.createHash('sha256').update(JSON.stringify(canonical(c))).digest('hex');}
-module.exports={safeRelative,readContract,mapPath,planDeployment,files,identity};
+// A requirement package stays valid across package updates when the current
+// package still accepts exactly the release it installed.
+function requirementMatches(c,role,owned){const dep=c.dependencies.find(d=>d.id===role);if(!dep||!owned||typeof owned!=='object')return false;const keys=Object.keys(owned).sort();return dep.releases.some(r=>{const k=Object.keys(r.files).sort();return k.length===keys.length&&k.every((x,i)=>x===keys[i]&&r.files[x]===owned[x]);});}
+module.exports={safeRelative,readContract,mapPath,planDeployment,files,identity,requirementMatches};

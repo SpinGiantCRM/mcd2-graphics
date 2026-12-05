@@ -24,11 +24,11 @@ test('routes: pinned Nexus archives map to exact nxm files, approved hosts downl
  assert.equal(acquire.route({releases:[{files:{a:hash('x')}}],acquisition:{method:'direct',url:'https://example.com/x.dll'}}),'browser');
 });
 
-test('missing requirements count deployed shared files and matching staged packages, never other versions',async t=>{
+test('missing requirements count deployed shared files and packages whose exact release is still accepted',async t=>{
  const root=await fixture(t),c=contract();await put(root,ASI,'reshade');
  const ident=x=>identity(x);let missing=await acquire.missingRequirements({contract:c,edition:'Steam',root,mods:{},identity:ident});
  assert.deepEqual(missing.map(d=>d.id),['DLSSRuntime','BlueprintLoader']);
- const old={...c,packageVersion:'older'};const mods={a:{state:'installed',attributes:{mcd2PackageRole:'DLSSRuntime',mcd2InstallContract:old}},b:{state:'installed',attributes:{mcd2PackageRole:'BlueprintLoader',mcd2InstallContract:c}}};
+ const old={...c,packageVersion:'older'};const mods={a:{state:'installed',attributes:{mcd2PackageRole:'DLSSRuntime',mcd2Edition:'Steam',mcd2InstallContract:old,mcd2Files:{[RUNTIME]:hash('other build')}}},b:{state:'installed',attributes:{mcd2PackageRole:'BlueprintLoader',mcd2Edition:'Steam',mcd2InstallContract:old,mcd2Files:{[LOADER]:hash('loader')}}}};
  missing=await acquire.missingRequirements({contract:c,edition:'Steam',root,mods,identity:ident});assert.deepEqual(missing.map(d=>d.id),['DLSSRuntime']);
 });
 
@@ -67,7 +67,7 @@ test('one-click setup installs the bundle, fetches each requirement route, then 
  const bundle=await put(temp,'bundle/MCD2-Graphics-Vortex.zip',zip({'mcd2-install.json':Buffer.from(JSON.stringify(c))}));
  const mods={},profile={id:'prof',gameId:GAME,modState:{}};const state={settings:{gameMode:{discovered:{[GAME]:{path:root}}},mods:{activator:{[GAME]:'hardlink_activator'}}},persistent:{mods:{[GAME]:mods},downloads:{files:{}}}};
  const events=new EventEmitter(),log=[];let n=0;
- const addMod=(role)=>{const id='mod'+(++n);mods[id]={id,state:'installed',type:'mcd2-graphics-root',attributes:{mcd2PackageRole:role,mcd2InstallContract:c,mcd2Edition:'Steam'}};return id;};
+ const addMod=(role)=>{const id='mod'+(++n);const dep=c.dependencies.find(d=>d.id===role);mods[id]={id,state:'installed',type:'mcd2-graphics-root',attributes:{mcd2PackageRole:role,mcd2InstallContract:c,mcd2Edition:'Steam',mcd2Files:dep?dep.releases[0].files:c.payload}};return id;};
  events.on('import-downloads',(paths,cb)=>{log.push('import:'+path.basename(paths[0]));cb(['dl'+(++n)]);});
  let installs=0;events.on('start-install-download',(id,opts,cb)=>{installs++;assert.equal(opts.allowAutoEnable,false);log.push('install');cb(null,addMod(installs===1?'payload':installs===2?'DLSSRuntime':'ReShade'));});
  events.on('start-download',(urls,info,name,cb,redownload,opts)=>{log.push('nexus:'+urls[0]+':'+opts.allowInstall);addMod('BlueprintLoader');cb(null,'nx');});
@@ -89,6 +89,24 @@ test('the install offer is shown once even when startup and game activation both
  const api={events:new EventEmitter(),getState:()=>state,store:{dispatch:()=>{}},sendNotification:()=>{},showDialog:async()=>{dialogs++;await new Promise(r=>setTimeout(r,20));return {action:'Not now'};}};
  const setup=createSetup(api,{util:{},selectors:{activeGameId:()=>GAME},actions:{}},{bundle,editionFor:async()=>'Steam'});
  await Promise.all([setup.offer(),setup.offer()]);assert.equal(dialogs,1);
+});
+
+test('an update keeps requirements the new package still accepts and disables the old package',async t=>{
+ const root=await fixture(t),temp=await fixture(t),c=contract();await put(root,c.editionProfiles.Steam.shipping,'game');
+ for(const d of c.dependencies)for(const [p] of Object.entries(d.files))if(d.id!=='DLSSRuntime')await put(root,p,d.id==='ReShade'?'reshade':'loader');
+ const old={...c,packageVersion:'candidate.old'};const next={...c,packageVersion:'candidate.next'};
+ const bundle=await put(temp,'b.zip',zip({'mcd2-install.json':Buffer.from(JSON.stringify(next))}));
+ const mods={old:{id:'old',state:'installed',type:'mcd2-graphics-root',attributes:{mcd2PackageRole:'payload',mcd2InstallContract:old,mcd2Edition:'Steam',mcd2Files:old.payload,installTime:'2026-12-01T00:00:00Z'}},
+  dlss:{id:'dlss',state:'installed',type:'mcd2-graphics-root',attributes:{mcd2PackageRole:'DLSSRuntime',mcd2InstallContract:old,mcd2Edition:'Steam',mcd2Files:{[RUNTIME]:hash('runtime')}}}};
+ const profile={id:'p',gameId:GAME,modState:{old:{enabled:true},dlss:{enabled:true}}};
+ const state={settings:{gameMode:{discovered:{[GAME]:{path:root}}},mods:{activator:{[GAME]:'hardlink_activator'}}},persistent:{mods:{[GAME]:mods},downloads:{files:{}}}};
+ const events=new EventEmitter();let fetched=0;events.on('import-downloads',(p,cb)=>cb(['d']));events.on('start-install-download',(id,o,cb)=>{mods.next={id:'next',state:'installed',type:'mcd2-graphics-root',attributes:{mcd2PackageRole:'payload',mcd2InstallContract:next,mcd2Edition:'Steam',mcd2Files:next.payload,installTime:'2026-12-05T00:00:00Z'}};cb(null,'next');});
+ events.on('deploy-mods',cb=>cb(null));const changes=[];
+ const api={events,getState:()=>state,store:{dispatch:()=>{}},sendNotification:()=>{},showErrorNotification:(x,e)=>{throw e;},showDialog:async()=>({action:'Install'})};
+ const setup=createSetup(api,{util:{getCurrentActivator:()=>({id:'hardlink_activator'})},selectors:{activeGameId:()=>GAME,activeProfile:()=>profile,downloadPathForGame:()=>temp},actions:{setModsEnabled:async(a,p,ids,on)=>changes.push([on,[...ids].sort()])}},
+  {bundle,tempRoot:path.join(temp,'w'),editionFor:async()=>'Steam',pollMs:5,watchMs:2000,fetch:async()=>{fetched++;}});
+ assert.equal(await setup.run(),true);assert.equal(fetched,0);
+ assert.deepEqual(changes,[[false,['old']],[true,['dlss','next']]]);
 });
 
 test('setup stops with the standalone handoff instead of installing over it',async t=>{

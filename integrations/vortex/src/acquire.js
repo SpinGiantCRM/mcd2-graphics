@@ -2,7 +2,7 @@
 // Requirement acquisition for the one-click Vortex setup. Nothing here writes
 // to the game folder: verified files are handed to Vortex as ordinary
 // downloads and still pass through the contract installer before deployment.
-const https=require('node:https');const crypto=require('node:crypto');const fs=require('node:fs');const fsp=require('node:fs/promises');const path=require('node:path');const {mapPath}=require('./contract');const io=require('./filesystem');
+const https=require('node:https');const {requirementMatches}=require('./contract');const crypto=require('node:crypto');const fs=require('node:fs');const fsp=require('node:fs/promises');const path=require('node:path');const {mapPath}=require('./contract');const io=require('./filesystem');
 const LIMIT=512*1024*1024;
 // Redirect targets each approved publisher host may use. Anything else is refused.
 const REDIRECTS={'github.com':['objects.githubusercontent.com','release-assets.githubusercontent.com'],'raw.githubusercontent.com':[],'api.nuget.org':[]};
@@ -32,7 +32,7 @@ async function currentHash(root,relative){const p=await io.target(root,relative)
 async function missingRequirements({contract,edition,root,mods,identity}){
  const missing=[];
  for(const dep of contract.dependencies.filter(d=>d.editions.includes(edition))){
-  const staged=Object.values(mods).some(m=>m.attributes?.mcd2PackageRole===dep.id&&m.state==='installed'&&identity(m.attributes.mcd2InstallContract)===identity(contract));
+  const staged=Object.values(mods).some(m=>m.attributes?.mcd2PackageRole===dep.id&&m.state==='installed'&&m.attributes?.mcd2Edition===edition&&requirementMatches(contract,dep.id,m.attributes.mcd2Files));
   if(staged)continue;
   let onDisk=false;for(const r of dep.releases){let all=true;for(const [p,h] of Object.entries(r.files))if(await currentHash(root,mapPath(contract,edition,p))!==h){all=false;break;}if(all){onDisk=true;break;}}
   if(!onDisk)missing.push(dep);
