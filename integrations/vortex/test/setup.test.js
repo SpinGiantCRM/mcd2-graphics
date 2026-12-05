@@ -58,7 +58,7 @@ test('package installer accepts the renamed framework only by its pinned hash',a
  const files=['experimental-reshade/ReShade64.dll','probe/fg-probe.exe'];await put(extracted,files[0],'reshade');await put(extracted,files[1],'probe');
  assert.equal((await install[2](files,GAME)).supported,true);
  const result=await install[3](files,extracted,GAME);assert.deepEqual(result.instructions.filter(i=>i.type==='copy'),[{type:'copy',source:files[0],destination:ASI}]);
- assert.equal(result.instructions.find(i=>i.key==='mcd2PackageRole').value,'ReShade');
+ assert.equal(result.instructions.find(i=>i.key==='mcd2PackageRole').value,'ReShade');assert.equal(result.instructions.find(i=>i.key==='customFileName').value,'MCD2 Graphics requirement: ReShade pr');
  await put(extracted,files[0],'other build');await assert.rejects(install[3](files,extracted,GAME),/not one complete/);
 });
 
@@ -69,7 +69,7 @@ test('one-click setup installs the bundle, fetches each requirement route, then 
  const events=new EventEmitter(),log=[];let n=0;
  const addMod=(role)=>{const id='mod'+(++n);mods[id]={id,state:'installed',type:'mcd2-graphics-root',attributes:{mcd2PackageRole:role,mcd2InstallContract:c,mcd2Edition:'Steam'}};return id;};
  events.on('import-downloads',(paths,cb)=>{log.push('import:'+path.basename(paths[0]));cb(['dl'+(++n)]);});
- let installs=0;events.on('start-install-download',(id,opts,cb)=>{installs++;log.push('install');cb(null,addMod(installs===1?'payload':installs===2?'DLSSRuntime':'ReShade'));});
+ let installs=0;events.on('start-install-download',(id,opts,cb)=>{installs++;assert.equal(opts.allowAutoEnable,false);log.push('install');cb(null,addMod(installs===1?'payload':installs===2?'DLSSRuntime':'ReShade'));});
  events.on('start-download',(urls,info,name,cb,redownload,opts)=>{log.push('nexus:'+urls[0]+':'+opts.allowInstall);addMod('BlueprintLoader');cb(null,'nx');});
  events.on('deploy-mods',cb=>{log.push('deploy');cb(null);});
  const api={events,getState:()=>state,store:{dispatch:()=>{}},sendNotification:x=>{if(x.type==='warning'&&x.title.includes('paused'))log.push('paused:'+x.message);},dismissNotification:()=>{},showErrorNotification:(t,e)=>{throw e;},showDialog:async()=>({action:'Install'})};
@@ -80,6 +80,15 @@ test('one-click setup installs the bundle, fetches each requirement route, then 
  assert.equal(await setup.run(),true,JSON.stringify(log));
  assert.deepEqual(log,['import:MCD2-Graphics-Vortex-candidate.setup.zip','install','import:MCD2 Graphics requirement - DLSSRuntime 1','install','import:fg-windows-candidate.zip','install','nexus:nxm://minecraftdungeons2/mods/2/files/588:true','deploy']);
  assert.deepEqual(opened,['https://github.com/o/r/actions/runs/1/artifacts/2']);assert.equal(enabled.length,4);
+});
+
+test('the install offer is shown once even when startup and game activation both ask',async t=>{
+ const root=await fixture(t),temp=await fixture(t),c=contract();await put(root,c.editionProfiles.Steam.shipping,'game');
+ const bundle=await put(temp,'b.zip',zip({'mcd2-install.json':Buffer.from(JSON.stringify(c))}));let dialogs=0;
+ const state={settings:{gameMode:{discovered:{[GAME]:{path:root}}},mods:{activator:{[GAME]:'hardlink_activator'}}},persistent:{mods:{[GAME]:{}},downloads:{files:{}}}};
+ const api={events:new EventEmitter(),getState:()=>state,store:{dispatch:()=>{}},sendNotification:()=>{},showDialog:async()=>{dialogs++;await new Promise(r=>setTimeout(r,20));return {action:'Not now'};}};
+ const setup=createSetup(api,{util:{},selectors:{activeGameId:()=>GAME},actions:{}},{bundle,editionFor:async()=>'Steam'});
+ await Promise.all([setup.offer(),setup.offer()]);assert.equal(dialogs,1);
 });
 
 test('setup stops with the standalone handoff instead of installing over it',async t=>{

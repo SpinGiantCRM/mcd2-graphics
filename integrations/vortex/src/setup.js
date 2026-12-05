@@ -16,7 +16,7 @@ const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 function createSetup(api,{util,selectors,actions},options={}){
  if(typeof options.editionFor!=='function')throw Error('createSetup needs editionFor');
  const o={bundle:BUNDLE,home:os.homedir(),tempRoot:path.join(os.tmpdir(),'mcd2-graphics-vortex'),fetch:acquire.fetchVerified,watchMs:30*60*1000,pollMs:3000,...options};
- let running=null;const hashCache=new Map();
+ let running=null,offered=false;const hashCache=new Map();
  const state=()=>api.getState();
  const root=()=>state().settings.gameMode.discovered?.[GAME]?.path;
  const mods=()=>state().persistent.mods?.[GAME]??{};
@@ -50,7 +50,9 @@ function createSetup(api,{util,selectors,actions},options={}){
   return null;
  }
 
- async function installDownload(id){return emit(api,'start-install-download',id,{allowAutoEnable:true});}
+ // Auto-enable stays off: an early auto-deploy would be refused by the deployment guard
+ // until every requirement is present. Everything is enabled together at the end.
+ async function installDownload(id){return emit(api,'start-install-download',id,{allowAutoEnable:false});}
  async function importAndInstall(p){const ids=await importDownloads(api,[p]);if(ids.length!==1)throw Error('Vortex could not import '+path.basename(p));return installDownload(ids[0]);}
 
  // Browser-only requirements (for example a signed-in GitHub artifact): open
@@ -133,7 +135,9 @@ function createSetup(api,{util,selectors,actions},options={}){
     const contract=readContract(JSON.stringify(payload.attributes.mcd2InstallContract));
     ctx={contract,edition:payload.attributes.mcd2Edition,root:root(),identity:c=>{try{return identity(c);}catch{return null;}}};
     const missing=await acquire.missingRequirements(context());
-    for(const dep of missing){try{await acquireRequirement(dep);}catch(e){api.showErrorNotification('MCD2 Graphics could not get '+dep.id,e,{allowReport:false});}}
+    // Nexus requests go last: Vortex may install and auto-enable them on its own schedule.
+    const ordered=[...missing.filter(d=>acquire.route(d)!=='nexus'),...missing.filter(d=>acquire.route(d)==='nexus')];
+    for(const dep of ordered){try{await acquireRequirement(dep);}catch(e){api.showErrorNotification('MCD2 Graphics could not get '+dep.id,e,{allowReport:false});}}
     await waitForRequirements();
     await enableAndDeploy(contract);
     note('Installed. Launch Minecraft Dungeons II normally; settings are under Settings > Video.','success',{displayMS:15000});
@@ -148,7 +152,8 @@ function createSetup(api,{util,selectors,actions},options={}){
 
  // Offered, never forced: one Install click covers everything that follows.
  async function offer(){
-  if(selectors.activeGameId(state())!==GAME||!root())return;
+  if(offered||running||selectors.activeGameId(state())!==GAME||!root())return;
+  offered=true; // Startup and game activation both call this; ask once per session.
   const bundle=await bundled().catch(()=>null);const payload=currentPayload(bundle);
   if(payload){ctx={contract:readContract(JSON.stringify(payload.attributes.mcd2InstallContract)),edition:payload.attributes.mcd2Edition,root:root(),identity:c=>{try{return identity(c);}catch{return null;}}};
    if((await acquire.missingRequirements(context())).length)api.sendNotification({id:NOTE,type:'info',title:'MCD2 Graphics',message:'Some requirements are missing.',actions:[{title:'Install requirements',action:dismiss=>{dismiss();run();}}]});return;}

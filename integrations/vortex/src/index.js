@@ -46,7 +46,7 @@ function init(context,runtime=null){const api=context.api;const {util,selectors,
   const depNames=savedContracts(api.getState()).flatMap(c=>c.dependencies.flatMap(d=>Object.keys(d.files).flatMap(p=>sourceNames(d,p))));
   return {supported:!!contractFile||candidates.some(f=>depNames.includes(path.posix.basename(f).toLowerCase())),requiredFiles:contractFile?[contractFile]:[]};
  },async(files,destinationPath,gameId)=>{
-  if(gameId!==GAME)throw Error('Wrong game');ensureHardlink();const list=cleanFiles(files),manifest=list.filter(f=>path.posix.basename(f)==='mcd2-install.json');let c,edition,owned,instructions,role;
+  if(gameId!==GAME)throw Error('Wrong game');ensureHardlink();const list=cleanFiles(files),manifest=list.filter(f=>path.posix.basename(f)==='mcd2-install.json');let c,edition,owned,instructions,role,release=null;
   if(manifest.length===1){const bytes=await io.read(destinationPath,manifest[0]);if(!bytes)throw Error('Missing package contract');c=readContract(bytes.toString());edition=await editionFor(root(),c);const prefix=manifest[0].slice(0,-'mcd2-install.json'.length);owned=c.payload;instructions=planDeployment(c,edition);for(const i of instructions){i.source=prefix+i.source;if(!list.includes(i.source)||await io.digest(await io.target(destinationPath,i.source))!==owned[i.source.slice(prefix.length+'payload/'.length)])throw Error('Changed or missing payload member');}role='payload';
   }else if(manifest.length>1)throw Error('Duplicate package contract');
   else{
@@ -54,10 +54,11 @@ function init(context,runtime=null){const api=context.api;const {util,selectors,
    const candidates=new Map();for(const x of contracts)candidates.set(require('./contract').identity(x),x);
    if(candidates.size!==1)throw Error('Remove outdated MCD2 candidate packages from Vortex before importing requirements');c=[...candidates.values()][0];edition=await editionFor(root(),c);const matches=[];
    for(const dep of c.dependencies.filter(d=>d.editions.includes(edition)))for(const release of dep.releases){const copies=[];let valid=true;for(const [relative,h] of Object.entries(release.files)){const accepted=sourceNames(dep,relative);const names=list.filter(f=>dep.archiveMembers?.[relative]?f===dep.archiveMembers[relative]:accepted.includes(path.posix.basename(f).toLowerCase()));const verified=[];for(const source of names)if(await io.digest(await io.target(destinationPath,source))===h)verified.push(source);if(verified.length!==1){valid=false;break;}copies.push({type:'copy',source:verified[0],destination:mapPath(c,edition,relative)});}if(valid)matches.push({dep,release,copies});}
-   const unique=new Map(matches.map(x=>[JSON.stringify(x.release.files),x]));if(unique.size!==1)throw Error('This download is not one complete supported requirement release');const match=[...unique.values()][0];owned=match.release.files;instructions=match.copies;role=match.dep.id;
+   const unique=new Map(matches.map(x=>[JSON.stringify(x.release.files),x]));if(unique.size!==1)throw Error('This download is not one complete supported requirement release');const match=[...unique.values()][0];owned=match.release.files;instructions=match.copies;role=match.dep.id;release=match.release;
   }
   const ownership=await checkOwnership({root:root(),contract:c,edition});if(ownership.owner==='standalone'||ownership.owner==='conflict')throw Error(ownership.next);
-  return {instructions:[{type:'setmodtype',value:TYPE},{type:'attribute',key:'mcd2PackageRole',value:role},{type:'attribute',key:'mcd2InstallContract',value:c},{type:'attribute',key:'mcd2Edition',value:edition},{type:'attribute',key:'mcd2Files',value:owned},...instructions]};
+  const display=role==='payload'?'MCD2 Graphics '+c.packageVersion:'MCD2 Graphics requirement: '+role+(release?' '+release.version:'');
+  return {instructions:[{type:'setmodtype',value:TYPE},{type:'attribute',key:'customFileName',value:display},{type:'attribute',key:'mcd2PackageRole',value:role},{type:'attribute',key:'mcd2InstallContract',value:c},{type:'attribute',key:'mcd2Edition',value:edition},{type:'attribute',key:'mcd2Files',value:owned},...instructions]};
  });
  return true;
 }
