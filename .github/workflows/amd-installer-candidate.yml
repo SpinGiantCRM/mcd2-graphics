@@ -108,6 +108,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tools/build_vortex_companion.py --output dist/amd/vortex/MCD2-Graphics-Companion.zip
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/build_vortex_companion.py --payload-package dist/amd/vortex/MCD2-Graphics-Vortex.zip --output dist/amd/vortex/MCD2-Graphics-Vortex-Extension.zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Upload development installers and provenance (not a release)
         if: steps.candidate.outputs.ready == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
