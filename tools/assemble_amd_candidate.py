@@ -143,6 +143,7 @@ def assemble(archive, archive_sha, source_commit, output, version, artifact_url)
         runtime = baseline_lock['dependencies']['DLSSRuntime']
         old_files[runtime['file']] = runtime['sha256']
         prior[manifest['version']] = old_files
+        admitted_frameworks=[]
         if integration:
             released=json.loads((ROOT/'qualification/providers/dev25-upgrade-files.json').read_text())
             if released['version']!='0.4.0-amd.dev.25' or not released['files']:
@@ -167,6 +168,9 @@ def assemble(archive, archive_sha, source_commit, output, version, artifact_url)
                     safe_name(name)
                     if not re.fullmatch('[a-f0-9]{64}',pin):raise ValueError('Invalid dev.5 ownership hash')
                 for installed in dev5['versions']:prior[installed]=dict(dev5['files'])
+                # dev.5 shipped its own per-build framework; admit it for in-place upgrade.
+                if not re.fullmatch('[a-f0-9]{64}',dev5.get('framework','')):raise ValueError('Invalid dev.5 framework hash')
+                admitted_frameworks.append(dev5['framework'])
         manifest = {'version': version, 'candidateOnly': True,
                     'description': ('Development candidate: Game Pass, FSR, native/software/mixed MFG. Runtime qualification is pending; benchmarks are held.' if complete_mfg else 'Development candidate: FSR upscaling and AMD Frame Generation; Anti-Lag 2 requires a supported Windows Radeon driver. Windows GPU qualification is pending.'),
                     'uiMetadataVersion': ui['version'],
@@ -189,6 +193,9 @@ def assemble(archive, archive_sha, source_commit, output, version, artifact_url)
         if integration:
             # A per-build framework is only in this artifact, not on the mod page.
             framework['acquisition']={'method':'browser','url':artifact_url}
+        for pin in admitted_frameworks:
+            accepted={framework['file']:pin}
+            if pin!=framework['sha256'] and accepted not in framework.setdefault('upgradeFromFileSets',[]):framework['upgradeFromFileSets'].append(accepted)
         for ident,(path,pin) in FSR_RUNTIME.items():
             lock['dependencies'][ident] = {'version':('3.1.5 / official 4.1.1' if ident == 'FSRUpscaler' else '3.1.6 / ML 4.0.1'), 'file':path, 'sha256':pin,
                 'sdkCommit': FSR_COMMIT, 'bundled':False,

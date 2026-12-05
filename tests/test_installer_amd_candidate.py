@@ -124,6 +124,10 @@ class CandidateAssemblyTests(unittest.TestCase):
         dev5=json.loads((ROOT/'qualification/providers/dev5-upgrade-files.json').read_text())
         for name in dev5['versions']:self.assertEqual(prior[name],dev5['files'])
         self.assertIn('0.5.0-integration.dev.4',prior)
+        reshade=json.loads((self.out/'dependencies.lock.json').read_text())['dependencies']['ReShade']
+        self.assertIn({assembler.BIN+'d3d12.asi':dev5['framework']},reshade['upgradeFromFileSets'])
+        merged=assembler.integration_dependency_lock(json.loads((self.out/'dependencies.lock.json').read_text()),json.loads((ROOT/'qualification/providers/steam-26808837/dependencies-win-x64-2026-12-03.lock.json').read_text()))
+        self.assertIn({assembler.BIN+'d3d12.asi':dev5['framework']},merged['dependencies']['ReShade']['upgradeFromFileSets'])
     def test_selected_integration_locks_admit_earlier_frameworks_and_only_tested_loader(self):
         pin=json.loads((ROOT/'qualification/providers/windows-candidate-integration.json').read_text())
         key=assembler.BIN+'d3d12.asi'

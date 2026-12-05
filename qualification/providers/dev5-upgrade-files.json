@@ -25,5 +25,6 @@
   "Dungeons/Content/Paks/~mods/MCD2Graphics/MCD2Graphics_P.pak": "e35c6b23edac7bac8d88ac8ecb645a1304da65102587f23c58a73499cdb5f25a",
   "Dungeons/Content/Paks/~mods/MCD2Graphics/MCD2Graphics_P.ucas": "eb97c447f5443cd290f701a995c68fbc59d96c323e839a8e4c971629faebad45",
   "Dungeons/Content/Paks/~mods/MCD2Graphics/MCD2Graphics_P.utoc": "066e822bd4d8856a9e646309c54e83a8194f45120e63014aee18c4177f9a2234"
- }
+ },
+ "framework": "94f2543fd86d052b802e695bf7e3f336b81efacd84ef2971b2e1bedff45d3541"
 }
