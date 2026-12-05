@@ -69,10 +69,13 @@ def integration_dependency_lock(assembled, released):
 def assemble(archive, archive_sha, source_commit, output, version, artifact_url):
     if not re.fullmatch('[a-f0-9]{64}', archive_sha) or not re.fullmatch('[a-f0-9]{40}', source_commit):
         raise ValueError('Supply exact archive and source pins')
-    if not re.fullmatch(r'\d+\.\d+\.\d+-(?:amd|integration)\.dev\.\d+', version):
+    if not re.fullmatch(r'\d+\.\d+\.\d+-(?:amd|integration)\.dev\.\d+(?:-native\.[1-9][0-9]*)?', version):
         raise ValueError('Use a distinct development version')
+    # A -native.N suffix marks rebuilt native files around unchanged UI bytes.
+    ui_version=version.split('-native.')[0];native_rebuild=ui_version!=version
+    dev=int(ui_version.rsplit('.',1)[1])
     integration='-integration.dev.' in version
-    complete_mfg=integration and int(version.rsplit('.',1)[1])>=2
+    complete_mfg=integration and dev>=2
     if not re.fullmatch(r'https://github\.com/SpinGiantCRM/mcd2-graphics/actions/runs/\d+/artifacts/\d+', artifact_url):
         raise ValueError('Supply the CI artifact page, not a signed download URL')
     data = archive.read_bytes()
@@ -118,7 +121,7 @@ def assemble(archive, archive_sha, source_commit, output, version, artifact_url)
             gdk=json.loads(content[gdk_receipt])
             if gdk.get('files',{}).get(Path(addon).name)!=pins[addon]:
                 raise ValueError('GDK transport receipt hash mismatch')
-            if ui['version']!=version:
+            if ui['version']!=ui_version:
                 raise ValueError('Integration UI metadata version mismatch')
             payload[BIN+Path(addon).name]=content[addon]
             if complete_mfg:
@@ -148,7 +151,7 @@ def assemble(archive, archive_sha, source_commit, output, version, artifact_url)
                 safe_name(name)
                 if not re.fullmatch('[a-f0-9]{64}',pin):raise ValueError('Invalid released ownership hash')
             prior[released['version']]=released['files']
-            if int(version.rsplit('.',1)[1])>=5:
+            if dev>=5:
                 dev4=json.loads((ROOT/'qualification/providers/dev4-upgrade-files.json').read_text())
                 if dev4['versions']!=['0.5.0-integration.dev.4','0.5.0-integration.dev.4-install.1'] or not dev4['files']:
                     raise ValueError('Expected the dev.4 ownership map')
@@ -156,7 +159,7 @@ def assemble(archive, archive_sha, source_commit, output, version, artifact_url)
                     safe_name(name)
                     if not re.fullmatch('[a-f0-9]{64}',pin):raise ValueError('Invalid dev.4 ownership hash')
                 for installed in dev4['versions']:prior[installed]=dict(dev4['files'])
-            if int(version.rsplit('.',1)[1])>=6:
+            if dev>=6 or (dev==5 and native_rebuild):
                 dev5=json.loads((ROOT/'qualification/providers/dev5-upgrade-files.json').read_text())
                 if dev5['versions']!=['0.5.0-integration.dev.5','0.5.0-integration.dev.5-install.1'] or not dev5['files']:
                     raise ValueError('Expected the dev.5 ownership map')

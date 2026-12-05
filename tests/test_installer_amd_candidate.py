@@ -113,12 +113,13 @@ class CandidateAssemblyTests(unittest.TestCase):
         for name in ('0.5.0-integration.dev.4','0.5.0-integration.dev.4-install.1'):
             self.assertEqual(prior[name],json.loads(p.read_text())['files'])
         self.assertEqual(lock['dependencies']['ReShade']['acquisition'],{'method':'browser','url':self.url})
-    def test_dev6_upgrades_dev5_and_dev4_installs(self):
+    def test_dev5_native_rebuild_upgrades_dev5_and_dev4_installs(self):
         self.complete_mfg_inputs()
-        ui=json.loads(self.content['ui/build-receipt.json']);ui['version']='0.5.0-integration.dev.6';self.content['ui/build-receipt.json']=json.dumps(ui).encode()
+        ui=json.loads(self.content['ui/build-receipt.json']);ui['version']='0.5.0-integration.dev.5';self.content['ui/build-receipt.json']=json.dumps(ui).encode()
         for name in ('dev4-upgrade-files.json','dev5-upgrade-files.json'):
             p=self.root/'qualification/providers'/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes((ROOT/'qualification/providers'/name).read_bytes())
-        self.build(version='0.5.0-integration.dev.6')
+        self.build(version='0.5.0-integration.dev.5-native.1')
+        self.assertEqual(json.loads((self.out/'manifest.json').read_text())['uiMetadataVersion'],'0.5.0-integration.dev.5')
         prior=json.loads((self.out/'manifest.json').read_text())['upgradeFrom']
         dev5=json.loads((ROOT/'qualification/providers/dev5-upgrade-files.json').read_text())
         for name in dev5['versions']:self.assertEqual(prior[name],dev5['files'])
