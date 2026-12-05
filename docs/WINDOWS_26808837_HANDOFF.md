@@ -24,12 +24,14 @@ The native payload is run 47061639851, artifact 15697164382, built from a tree i
 
 ## Test on Windows (Radeon)
 
-- [ ] Fresh install, verify, repair, uninstall; upgrade over dev.25 and dev.4 if one is present.
-- [ ] Startup on 1.2.2.0, Video rows, Mods page and the three advanced tabs.
-- [ ] Native and FSR SR; FSR FG 2x; FSR MFG 3x-6x; frame order.
-- [ ] FG Off and recovery, focus loss, resize, HDR switch where available, travel.
-- [ ] Anti-Lag 2 when the driver reports support.
-- [ ] Normal exit with a held process handle and recorded exit code.
+Results: [Windows qualification, 5 December 2026](WINDOWS_26808837_QUALIFICATION_2026-12-05.md).
+
+- [x] Upgrade over dev.25 and verify. Fresh install, repair, uninstall and dev.4 upgrade not run.
+- [x] Startup on 1.2.2.0, Video rows, Mods page and the three advanced tabs.
+- [x] Native and FSR SR. **FSR FG 2x FAILS in SDR** (scene never admitted on 1.2.2.0); MFG 3x-6x and frame order blocked.
+- [x] FG Off and recovery, focus loss. Resize, HDR switch and travel not run.
+- [x] Anti-Lag 2 when the driver reports support.
+- [x] Save and quit to desktop with a held process handle: exit 0 twice, about 10 s.
 
 ## Vortex on Windows
 
