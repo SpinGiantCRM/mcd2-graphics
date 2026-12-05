@@ -36,7 +36,7 @@ CONFIG = {
 FSR_COMMIT = '60f4ea81909200d8542eca14dccb2628b763a9a3'
 GAME_PASS = {'version':'1.1.3.0','exeSHA256':'22581b59ebf5675f706b5f27657d12b5de4c433908363800c7ac391ff586142e',
              'sizeBytes':193206272,'source':'https://github.com/SpinGiantCRM/mcd2-graphics/pull/55#issuecomment-6383022867'}
-GAME = {'steamBuildID':'25910487', 'exeSHA256':'3842102bb05fc532b22e97992d61c2248d115be80ff752ff9b6843bf4acd7005'}
+GAME = {'steamBuildID':'26808837', 'exeSHA256':'87ca655a077bd8ad4b9fdcaf0175520fba4b49357124fead7e82ec208e4b0680'}
 FSR_RUNTIME = {
     'FSRUpscaler': (BIN+'MCD2Graphics/fsr/amd_fidelityfx_upscaler_dx12.dll', 'd0dcccc74a43c44ba435b7a369b456e0970d8a4464e4bd683119b374f2c9fb46'),
     'FSRFrameGeneration': (BIN+'amd_fidelityfx_framegeneration_dx12.dll', '02297beedd285e822d3a64f314cf00faf378dcec0edc47ff0c4dd71b3a8c2f18'),
@@ -60,7 +60,8 @@ def integration_dependency_lock(assembled, released):
     previous=released['dependencies']['ReShade']
     known=copy.deepcopy(previous.get('files') or {previous['file']:previous['sha256']})
     allowed=result['dependencies']['ReShade'].setdefault('upgradeFromFileSets',[])
-    if known not in allowed:allowed.append(known)
+    for accepted in [known]+previous.get('upgradeFromFileSets',[]):
+        if accepted not in allowed:allowed.append(copy.deepcopy(accepted))
     for key in ('editionDependencies','buildDependencies'):
         if key in assembled:result[key]=copy.deepcopy(assembled[key])
     return result
@@ -68,10 +69,13 @@ def integration_dependency_lock(assembled, released):
 def assemble(archive, archive_sha, source_commit, output, version, artifact_url):
     if not re.fullmatch('[a-f0-9]{64}', archive_sha) or not re.fullmatch('[a-f0-9]{40}', source_commit):
         raise ValueError('Supply exact archive and source pins')
-    if not re.fullmatch(r'\d+\.\d+\.\d+-(?:amd|integration)\.dev\.\d+', version):
+    if not re.fullmatch(r'\d+\.\d+\.\d+-(?:amd|integration)\.dev\.\d+(?:-native\.[1-9][0-9]*)?', version):
         raise ValueError('Use a distinct development version')
+    # A -native.N suffix marks rebuilt native files around unchanged UI bytes.
+    ui_version=version.split('-native.')[0];native_rebuild=ui_version!=version
+    dev=int(ui_version.rsplit('.',1)[1])
     integration='-integration.dev.' in version
-    complete_mfg=integration and int(version.rsplit('.',1)[1])>=2
+    complete_mfg=integration and dev>=2
     if not re.fullmatch(r'https://github\.com/SpinGiantCRM/mcd2-graphics/actions/runs/\d+/artifacts/\d+', artifact_url):
         raise ValueError('Supply the CI artifact page, not a signed download URL')
     data = archive.read_bytes()
@@ -117,7 +121,7 @@ def assemble(archive, archive_sha, source_commit, output, version, artifact_url)
             gdk=json.loads(content[gdk_receipt])
             if gdk.get('files',{}).get(Path(addon).name)!=pins[addon]:
                 raise ValueError('GDK transport receipt hash mismatch')
-            if ui['version']!=version:
+            if ui['version']!=ui_version:
                 raise ValueError('Integration UI metadata version mismatch')
             payload[BIN+Path(addon).name]=content[addon]
             if complete_mfg:
@@ -139,6 +143,7 @@ def assemble(archive, archive_sha, source_commit, output, version, artifact_url)
         runtime = baseline_lock['dependencies']['DLSSRuntime']
         old_files[runtime['file']] = runtime['sha256']
         prior[manifest['version']] = old_files
+        admitted_frameworks=[]
         if integration:
             released=json.loads((ROOT/'qualification/providers/dev25-upgrade-files.json').read_text())
             if released['version']!='0.4.0-amd.dev.25' or not released['files']:
@@ -147,6 +152,39 @@ def assemble(archive, archive_sha, source_commit, output, version, artifact_url)
                 safe_name(name)
                 if not re.fullmatch('[a-f0-9]{64}',pin):raise ValueError('Invalid released ownership hash')
             prior[released['version']]=released['files']
+            if dev>=5:
+                dev4=json.loads((ROOT/'qualification/providers/dev4-upgrade-files.json').read_text())
+                if dev4['versions']!=['0.5.0-integration.dev.4','0.5.0-integration.dev.4-install.1'] or not dev4['files']:
+                    raise ValueError('Expected the dev.4 ownership map')
+                for name,pin in dev4['files'].items():
+                    safe_name(name)
+                    if not re.fullmatch('[a-f0-9]{64}',pin):raise ValueError('Invalid dev.4 ownership hash')
+                for installed in dev4['versions']:prior[installed]=dict(dev4['files'])
+            if dev>=6 or (dev==5 and native_rebuild):
+                dev5=json.loads((ROOT/'qualification/providers/dev5-upgrade-files.json').read_text())
+                if dev5['versions']!=['0.5.0-integration.dev.5','0.5.0-integration.dev.5-install.1'] or not dev5['files']:
+                    raise ValueError('Expected the dev.5 ownership map')
+                for name,pin in dev5['files'].items():
+                    safe_name(name)
+                    if not re.fullmatch('[a-f0-9]{64}',pin):raise ValueError('Invalid dev.5 ownership hash')
+                for installed in dev5['versions']:prior[installed]=dict(dev5['files'])
+                # dev.5 shipped its own per-build framework; admit it for in-place upgrade.
+                if not re.fullmatch('[a-f0-9]{64}',dev5.get('framework','')):raise ValueError('Invalid dev.5 framework hash')
+                admitted_frameworks.append(dev5['framework'])
+            # Earlier native rebuilds of the same UI version upgrade in place too.
+            rebuild=int(version.rsplit('-native.',1)[1]) if native_rebuild else 0
+            for earlier in range(1,rebuild):
+                path=ROOT/f'qualification/providers/dev{dev}-native{earlier}-upgrade-files.json'
+                if not path.exists():continue
+                prev=json.loads(path.read_text())
+                if prev['versions']!=[f'{ui_version}-native.{earlier}',f'{ui_version}-native.{earlier}-install.1'] or not prev['files']:
+                    raise ValueError('Unexpected native rebuild ownership map')
+                for name,pin in prev['files'].items():
+                    safe_name(name)
+                    if not re.fullmatch('[a-f0-9]{64}',pin):raise ValueError('Invalid native rebuild ownership hash')
+                if not re.fullmatch('[a-f0-9]{64}',prev.get('framework','')):raise ValueError('Invalid native rebuild framework hash')
+                for installed in prev['versions']:prior[installed]=dict(prev['files'])
+                admitted_frameworks.append(prev['framework'])
         manifest = {'version': version, 'candidateOnly': True,
                     'description': ('Development candidate: Game Pass, FSR, native/software/mixed MFG. Runtime qualification is pending; benchmarks are held.' if complete_mfg else 'Development candidate: FSR upscaling and AMD Frame Generation; Anti-Lag 2 requires a supported Windows Radeon driver. Windows GPU qualification is pending.'),
                     'uiMetadataVersion': ui['version'],
@@ -166,6 +204,35 @@ def assemble(archive, archive_sha, source_commit, output, version, artifact_url)
                          version='PR435 / exact Windows candidate build',
                          upgradeFromFiles={framework['file']:previous_framework_pin},
                          compatibilityNote='Select experimental-reshade/ReShade64.dll from the pinned CI artifact. Installed separately as d3d12.asi; active Windows qualification is pending.')
+        if integration:
+            # A per-build framework is only in this artifact, not on the mod page.
+            framework['acquisition']={'method':'browser','url':artifact_url}
+            # Prefer the committed copy of the exact tested bytes: a fixed raw URL
+            # needs no GitHub sign-in and never expires. Hashes are still enforced.
+            hosted=ROOT/'qualification/providers/framework-downloads.json'
+            if hosted.exists():
+                frameworks=json.loads(hosted.read_text()).get('frameworks',{})
+                entry=frameworks.get(framework['sha256'])
+                # The framework is rebuilt with every native artifact and its bytes
+                # are not reproducible. When this artifact's framework comes from the
+                # same source commit and patch set as a committed, tested copy, keep
+                # pinning that copy instead of churning to untested bytes.
+                if not entry and 'experimental-reshade/build-receipt.json' in content:
+                    built=json.loads(content['experimental-reshade/build-receipt.json'])
+                    same=lambda r:all(r.get(k)==built.get(k) for k in ('commit','patchSHA256','additionalPatchSHA256','configuration'))
+                    for hosted_sha,candidate in frameworks.items():
+                        hosted_receipt=ROOT/Path(candidate.get('path','')).parent/'build-receipt.json'
+                        if hosted_receipt.exists() and same(json.loads(hosted_receipt.read_text())) and built.get('commit'):
+                            framework["sha256"]=hosted_sha;entry=candidate;
+                            framework['compatibilityNote']='Committed tested build of the same PR435 source and patches as this artifact; downloaded directly. Installed separately as d3d12.asi.'
+                            break
+                if entry:
+                    if not re.fullmatch('[a-f0-9]{40}',entry.get('commit','')) or not re.fullmatch(r'qualification/fg-release/dependencies/framework/[a-f0-9]{64}/ReShade64\.dll',entry.get('path','')) or framework['sha256'] not in entry['path']:
+                        raise ValueError('Invalid hosted framework entry')
+                    framework['acquisition']={'method':'direct','url':'https://raw.githubusercontent.com/SpinGiantCRM/mcd2-graphics/'+entry['commit']+'/'+entry['path']}
+        for pin in admitted_frameworks:
+            accepted={framework['file']:pin}
+            if pin!=framework['sha256'] and accepted not in framework.setdefault('upgradeFromFileSets',[]):framework['upgradeFromFileSets'].append(accepted)
         for ident,(path,pin) in FSR_RUNTIME.items():
             lock['dependencies'][ident] = {'version':('3.1.5 / official 4.1.1' if ident == 'FSRUpscaler' else '3.1.6 / ML 4.0.1'), 'file':path, 'sha256':pin,
                 'sdkCommit': FSR_COMMIT, 'bundled':False,

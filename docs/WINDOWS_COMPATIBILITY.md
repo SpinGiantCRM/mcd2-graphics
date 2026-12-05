@@ -1,3 +1,10 @@
+Steam build 26808837 (game 1.2.2.0) has its own explicit layout. Its locations were
+predicted from the executable's plaintext exception table, then each was confirmed
+in the normally running, unmodified game: all nine hook/registry guards, both
+counter accesses decoded independently, and the registry address. No earlier layout
+matched. Keep the earlier layouts. This is address evidence only; rendering,
+shader-identity, menu and shutdown qualification on this build remain required.
+
 Steam build 25910487 requires its separately inspected engine layout. Preserve
 the previous layouts and refuse unknown metadata/signatures. The new map checks
 the registry and name entry points, simulation/pacing dispatches and independent
@@ -32,7 +39,12 @@ https://gpuopen.com/manuals/fsr_sdk/getting-started/ffx-api/.
 
 SDR FG scene admission recognizes the two captured Steam build 25754144 tone-map
 permutations: `088c6818` with game sharpening disabled and `f7e35ae7` with it
-enabled. Their captured resource bindings, View b1 allocation size, input and
+enabled, and the Steam 26808837 (1.2.2.0) recompilations `e4e617d7` (off) and
+`cc83726a` (on). Without the 1.2.2.0 entries no SDR frame was ever admitted on
+Windows (FG and MFG generated nothing). The 1.2.2.0 entries were matched on
+geometry, blend/write mask, leading bindings and the following UI draw; shader
+bytecode signatures were not compared as they were for 25754144, and the
+runtime View b1 identity check still gates admission. Their captured resource bindings, View b1 allocation size, input and
 two-output signatures match. Execute the exact original draw, including its
 second output, before copying the primary backbuffer; never replace or skip
 either game output. Use the same exact shader allowlist before reading View b1
@@ -1143,7 +1155,13 @@ override is used. Other disabled addons and calibration values are preserved.
 
 The lease retains original/last key values and missing-versus-empty state,
 survives ReShade's delayed config save, and permanently yields on observed
-external edits. Corrupt ownership or ambiguous/redirected configuration fails closed.
+external edits. A Yielded lease owns nothing: Uninstall, Prepare for Vortex and
+Vortex purge retire only the lease file and never edit ReShade.ini. Only a player's change to
+HDR Output in the game menu during that process may replace a Yielded lease;
+the current ReShade value then becomes the new original, so the earlier external
+edit is kept as the baseline. Ordinary settings revisions never reacquire. (Before
+5 December 2026 a Yielded lease blocked removal permanently; the Windows
+26808837 qualification hit this after ReShade rewrote `DisabledAddons`.) Corrupt ownership or ambiguous/redirected configuration fails closed.
 Management supports the normal game-bin ReShade.ini only; BasePath/environment
 redirection is declined. Guided uninstall validates and restores the exact
 owned key before deleting any mod payload; conflicts stop removal with an
@@ -1364,3 +1382,45 @@ Installer-only revisions retain exact native/UI payload hashes and pin their own
 The Vortex companion delegates deployment to stock `hardlink_activator`. Its directly awaited externalChanges/prepare/finalize/prePurge/purge/postPurge boundaries carry the checks; ordinary asynchronous pre-events in Vortex 2.9.0 swallow rejections and cannot supply the safety gate. Preserve stock activator identity, manifests, same-filesystem requirements and non-MCD2 behaviour. Restore startup keys/RenoDX leases before removal, and restore any owned prior proxy only after deployment links are gone. Keep interrupted-removal journals until cleanup succeeds. Never mutate a deployed hardlink in place.
 
 The installer [manager guide](INSTALLER_MANAGERS.md) distinguishes source/fixture checks from outstanding live Windows/Linux/Vortex and Game Pass checks. No benchmarks or graphics-runtime qualification follows from packaging or filesystem fixtures.
+
+### MFG presenter routing on native Windows (5 December 2026)
+
+Owner 4 (MFG: any DLSS/FSR mix, including FSR-only) must reach `create_swap`
+and the MFG bridge's presenter, exactly like owner 2 (AMD FG). Native Windows
+previously wrapped every non-AMD factory with the NVIDIA presentation wrapper,
+so MFG never ran on Windows (Wine took `attach()` and worked). Only the
+NVIDIA-only owner uses that wrapper. FSR counts use the software backend on any
+GPU; DLSS counts still require a native NVIDIA device, reflected in the mixed
+capability mask. `tests/test_fsr_fg_game_bridge.py` pins the route.
+
+### MFG route is fixed until restart on native Windows (6 December 2026)
+
+Changing from an MFG count (owner 4) to 2x or Off in the menu sets strategy 0.
+The next engine `ResizeBuffers` used to move the presenter from its virtual
+buffers to the native swapchain route. On Windows / Radeon 860M this removed
+the device (`0x887a002b`, GPU crash dump) right after the engine's resize.
+Native Windows now keeps the startup route on resize: real frames continue
+through the copy path, generation stays off and the menu keeps "restart
+required". Wine/Proton keeps the qualified live switch (`liveRouteSwitch`).
+`tests/mfg_game_bridge_host.cpp` checks both policies and
+`tests/test_mfg_windows_route.py` pins them.
+
+### AMD FG retirement and host-recording leases
+
+A host command list that recorded the scene copy keeps a lease until the
+framework stamps a successful Reset. Leases cover only our scene-copy resources,
+never SDK state. Retirement therefore completes on SDK success while leased
+copies stay allocated; they are reused if FG resumes and freed by a later
+retirement with no leases, or at exit. Never free them from a recording
+callback: `fg_scene::cleanup()` waits on the GPU. Retirement logging is
+change-only (plus a 5-second heartbeat) with `awaitingReset`/`unprovenReset`.
+
+### Framework download
+
+The exact tested framework for a pinned native artifact may be committed under
+`qualification/fg-release/dependencies/framework/<sha256>/` with its build
+receipt, licence and source note, and listed in
+`qualification/providers/framework-downloads.json`. The assembler then publishes
+a direct acquisition at a fixed-commit `raw.githubusercontent.com` URL. It stays
+a separate dependency download outside every installer archive; hashes are
+still enforced. CI artifacts need GitHub sign-in and expire.

@@ -44,10 +44,14 @@ struct SdrSceneDraw {
 };
 // Steam 25754144 SDR tone-map permutations, captured with game sharpening
 // disabled/enabled. Both retain the same View b1 layout and two game outputs.
+// Steam 26808837 (1.2.2.0) recompiled them: e4e617d7 (sharpening off) and
+// cc83726a (on) were captured on Windows/Radeon with the same full-screen
+// geometry, blend/write mask, leading bindings and following UI shader. The
+// View b1 identity is still checked at runtime before any admission.
 // The caller executes the original draw, including all outputs, before copying
 // the qualified primary backbuffer; this is not a shader replacement.
 constexpr bool qualifiedSdrSceneShader(std::uint32_t shader) {
-    return shader==0x088c6818u||shader==0xf7e35ae7u;
+    return shader==0x088c6818u||shader==0xf7e35ae7u||shader==0xe4e617d7u||shader==0xcc83726au;
 }
 constexpr bool admitSdrSceneDraw(const FgOutputContract& output,const SdrSceneDraw& d) {
     return validFgOutput(output)&&output.colour==FgOutputColour::Srgb&&

@@ -28,7 +28,17 @@ Finish the agreed Game Pass and MFG candidate, then make installation straightfo
 
 Remove redundant installer/UI work where correctness can be demonstrated. Keep graphics timing, presentation ownership, Native fallback and diagnostics freshness intact. Benchmarks remain on hold; source cleanups do not establish an FPS gain.
 
-No additional major graphics features are in the active milestone. Ray reconstruction/regeneration, new denoisers/providers and larger lighting changes are deferred.
+Ray reconstruction/regeneration, new denoisers and larger lighting changes are deferred.
+
+### 4. Custom and third-party neural renderers
+
+Let players supply their own neural frame-generation module through the opt-in `dlssg` folder contract, pinned by hash and never bundled. The [loader](docs/CUSTOM_FRAME_GENERATION.md) exists but no real module has been qualified.
+
+- **Apex Neural Rendering (ANR):** frame generation is in public beta; super resolution and ray reconstruction are announced only. Qualify FG with a user-supplied build once its licence and interface are clear. Do not bundle it.
+- **Custom upscalers and ray reconstruction** (`ffx`, `dlss`, `dlssd` kinds): assess after FG. These need separate inputs, resets and fallback rules.
+- **OptiScaler-compatible layout:** keep the folder kinds compatible where possible. OptiScaler and its forks are not dependencies.
+
+Each module needs its own image, lifecycle and stability evidence. Vendor speed claims are not qualification.
 
 ## Parallel work
 

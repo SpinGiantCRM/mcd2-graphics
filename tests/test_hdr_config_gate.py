@@ -50,7 +50,7 @@ struct ActivationBackend {
  bool write(const mcd2::hdr_activation::Key&expected,const mcd2::hdr_activation::Key&next){if(key!=expected)return false;key=next;++writes;return true;}
 } activationBackend;
 mcd2::hdr_activation::Activation activation;
-auto update_hdr_addon_activation(bool hdr,bool resident){return activation.apply(hdr,resident,activationBackend);}
+auto update_hdr_addon_activation(bool hdr,bool resident,bool reacquire=false){return activation.apply(hdr,resident,activationBackend,reacquire);}
 namespace reshade {
 void get_config_value(void*,const char*,const char* key,unsigned& value){
  if(std::string(key)=="SelectedProfile")value=1;

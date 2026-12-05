@@ -366,22 +366,24 @@ struct HdrAddonBackend {
 };
 mcd2::hdr_activation::Activation hdrAddonActivation;
 HdrAddonBackend hdrAddonBackend;
-mcd2::hdr_activation::Result update_hdr_addon_activation(bool hdr,bool resident){
+mcd2::hdr_activation::Result update_hdr_addon_activation(bool hdr,bool resident,bool reacquire=false){
  try{
   if(advancedRoot.empty()||(GetFileAttributesW(advancedRoot.c_str())&FILE_ATTRIBUTE_REPARSE_POINT))return {false,true};
   mcd2::providers::store_detail::WriterLock lock(advancedRoot/L"HdrAddonActivation.lock");
   if(lock.status!=mcd2::providers::StoreStatus::Ok)return {false,true};
-  return hdrAddonActivation.apply(hdr,resident,hdrAddonBackend);
+  return hdrAddonActivation.apply(hdr,resident,hdrAddonBackend,reacquire);
  }catch(...){return {false,true};}
 }
 void apply_hdr_config(){
  // Pinned RenoDX has no live settings API. Only its own config cache is updated;
  // calibration waits for restart. No private pointers, shader patching or fake live acknowledgement.
- static unsigned seen=0,lastBlocked=0;static bool dirty=false;static unsigned profile=1;
+ static unsigned seen=0,lastBlocked=0;static bool dirty=false;static unsigned profile=1;static int lastHdr=-1;
  mcd2::display::Intent intent;{std::lock_guard lock(intentMutex);intent=latestIntent;}
  if(!intent.revision||seen==intent.revision)return;
  const bool resident=GetModuleHandleW(L"renodx-ue-extended.addon64")!=nullptr;
- const auto activation=update_hdr_addon_activation(intent.hdr!=0,resident);
+ // An HDR Output change made in this process is an explicit request to manage RenoDX again.
+ const bool hdr=intent.hdr!=0,reacquire=lastHdr>=0&&lastHdr!=int(hdr);lastHdr=int(hdr);
+ const auto activation=update_hdr_addon_activation(hdr,resident,reacquire);
  if(!activation.ready){
   hdrRestart=1;hdrRevision=0;
   seen=intent.revision; // Activation is a startup gate, never a per-Present IO retry.

@@ -40,6 +40,15 @@ class BridgeTests(unittest.TestCase):
         workflow=(ROOT/'.github/workflows/fg-windows-candidate.yml').read_text()
         self.assertIn('python tests/run_fsr_startup_failure.py --sdk',workflow)
 
+    def test_mfg_sessions_use_their_own_presenter_on_native_windows(self):
+        bootstrap=(ROOT/'experiments/fg-streamline/bootstrap_dxgi.cpp').read_text()
+        route=bootstrap[bootstrap.index('void route_result('):bootstrap.index('extern "C" HRESULT WINAPI CreateDXGIFactory(')]
+        self.assertIn('const bool ownPresenter=amdFgSession||mfgFgSession;',route)
+        self.assertIn('!ownPresenter&&nativeWindows?wrap_presentation_factory(',route)
+        self.assertNotIn('!amdFgSession&&nativeWindows',route)
+        create=bootstrap[bootstrap.index('HRESULT STDMETHODCALLTYPE create_swap('):bootstrap.index('bool attach(')]
+        self.assertIn('const auto selectedSwap=mfgFgSession?mfgSwap:amdSwap;',create)
+
     def test_full_counter_and_retirement_gate(self):
         rows=evidence();self.assertTrue(runner.gate(rows,0,False))
         self.assertFalse(runner.gate(rows,5,False));self.assertFalse(runner.gate(rows,0,True))

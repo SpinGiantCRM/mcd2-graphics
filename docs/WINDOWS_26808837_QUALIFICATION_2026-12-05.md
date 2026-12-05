@@ -1,0 +1,134 @@
+# Windows/Radeon qualification, Steam build 26808837 — 5 December 2026
+
+**dev.5 (as published on PR #62): PASS for startup, menus, FSR/Native SR, Anti-Lag 2, focus and
+exit; FAIL for FSR frame generation in SDR.** Fixed and re-tested the same day as
+**`0.5.0-integration.dev.5-native.1-install.1`**: FSR FG 2x now works in SDR, and standalone ↔
+Vortex transitions work. See [Follow-up](#follow-up-dev5-native1). Bounded, one machine, one
+stationary hub scene. Not a release qualification; no benchmark. **Linux requalification is
+required** for the native change.
+
+## Exact inputs
+
+- Candidate `0.5.0-integration.dev.5-install.1`. Installers from
+  [AMD development installer candidate run 47069980176](https://github.com/SpinGiantCRM/mcd2-graphics/actions/runs/47069980176)
+  (artifact 15700813093, head `52d1a6b`). `MCD2-Graphics-Installer.exe` SHA-256
+  `ff032da7069d2f2ba3c0b8901d466a646ee3acdb3bdcc45b29dcd85b2beb2aa7`, contract
+  `72cace5988381007481c0bfc990c833831dacaa9c87d112ffa6a92b0ba88e8a2`.
+- Native payload: run 47061639851, artifact 15697164382, source `4ab8e30` (tree identical to
+  `d7a50a3`). This is the first time this exact payload has run in the game.
+- Framework: `experimental-reshade/ReShade64.dll` from the same run, SHA-256
+  `94f2543fd86d052b802e695bf7e3f336b81efacd84ef2971b2e1bedff45d3541` (matched).
+- Blueprint Loader 2.8 archive `5531f449…6fd12`; DLSS Enabler 4.9.0 archive `6ff1ff8f…ade9f7`
+  (both Nexus, both matched the lock).
+- Steam build 26808837 (game 1.2.2.0), shipping SHA-256 `87ca655a…e0b4e0680` (matches the pin).
+- Windows 11 build 26200, Radeon 860M, driver 32.0.32029.2010, 1920x1200 SDR, Windowed Full Screen.
+
+Input was synthesized (Win32 mouse/keys and UI Automation) by the agent; no physical controller
+or keyboard claim.
+
+## Results
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Upgrade over dev.25 (standalone) | PASS | Installer detected the Steam game, refused Loader 2.6, accepted the imported framework, Loader 2.8 and DLSS Enabler 4.9.0, then **Update / Repair → "Installed and verified"**. 20/20 owned files match the receipt afterwards. |
+| Startup on 1.2.2.0, Loader 2.8, NeoRune menu | PASS | Title screen showed "Blueprint Loader v2.8" and "1 NeoRune mod loaded"; main menu reached twice. |
+| Mods page and three advanced tabs | PASS | MCD2 Graphics 0.5.0-integration.dev.5 listed; Upscaling, Frame Generation and Diagnostics tabs render. |
+| Video rows | PASS | Anti-Lag 2, Upscaler, FSR preset, Render Scale, Sharpness, Frame Generation, FG Provider present. Upscaler cycles Native ↔ AMD FSR (DLSS skipped on Radeon). |
+| FSR SR (custom 70%, 3.1.5) | PASS, bounded | SR evaluations advanced continuously (1470 → 2584 over ~25 s, about the game's frame rate). |
+| Anti-Lag 2 | PASS, bounded | Overlay "Anti-Lag 2: On"; diagnostics `AmdFrames` advancing (4233 at sample). |
+| Native | PASS, bounded | "Native – Active", zero SR evaluations, clear image. |
+| Native → FSR switch | PASS | SR resumed (294 → 1010) after the switch and a focus change. |
+| FG Off and recovery | PASS | Turning FG Off restored "Frame Generation: Off" and Anti-Lag 2 "On" (it reads "Off / unsupported" while FG is selected). |
+| Focus loss | PASS, bounded | Four out/back pairs (three Native, one FSR); each return inspected; no lines, no crash, process responsive. |
+| **FSR FG 2x (SDR)** | **FAIL** | After the required restart, FG stayed "Waiting / suspended" in gameplay. FG runtime `Phase=2` (on, ready, not active). The FG addon log shows 894 outcomes with `prepared 0, images 0, generatedPresents 0`; guides were produced. See defect below. |
+| FSR MFG 3x-6x, frame order | NOT RUN | Blocked by the same SDR scene admission. |
+| Save and quit to desktop | PASS ×2 | Held process handle: exit code `0x00000000` both times, ~10 s after Confirm. No new crash report. (dev.25 took ~89 s.) |
+| Preferences restored | PASS | Decoded Settings, FG, Display and Diagnostics records equal the pre-test values; ProviderRequest differs only in revision/session counters and the dev.5 source tag (`0x374947`). |
+| Resize, HDR switch, travel, long session, upgrade over dev.4 | NOT RUN | No HDR display; no dev.4 install present; travel and resize not exercised. |
+| NVIDIA features | NOT AVAILABLE | Radeon hardware. |
+
+## Defect 1: FSR FG never admitted the SDR scene on 1.2.2.0 (fixed in native.1)
+
+`qualifiedSdrSceneShader` (`src/providers/fg_output_contract.hpp`) accepted only the two
+Steam 25754144 tone-map permutations `088c6818` / `f7e35ae7`. With the shipped read-only capture
+switch (`FGGuideCapture.ini` `Enabled=1`, restored byte-for-byte afterwards) the first draw into
+the backbuffer each gameplay frame on 1.2.2.0 is a full-screen, unblended, RGB-mask, 3-element
+indexed draw with pixel shader **`e4e617d7`** (game sharpening 0) or **`cc83726a`** (sharpening
+51%), followed by the same UI shader `90a70e52` as 25754144. Leading bindings match (65536-byte
+View b1 CBV, 1920x1200 scene input). Both were added; the runtime View b1 identity check still
+gates admission. Shader bytecode signatures were not compared (no private inspection addon was
+used). The Linux trial ran HDR only, which uses a different admission path.
+
+The first diagnosis sample was taken while RenoDX was active (see Defect 3). RenoDX redirects the
+tone map, so that sample showed no full-screen draw at all; the capture above was repeated with
+RenoDX disabled, and FG still generated nothing on dev.5. RenoDX was therefore not the cause.
+
+## Defect 2: a yielded RenoDX lease blocked removal forever (fixed)
+
+ReShade rewrote `[ADDON] DisabledAddons` during play (to `Effect Runtime Sync,Generic Depth`),
+dropping the mod's `RenoDX@renodx-ue-extended.addon64` token. The runtime correctly yielded the
+lease (phase 4). Both the standalone installer and the Vortex companion then treated phase 4 as a
+conflict, so **Prepare for Vortex and Uninstall failed every time** with "RenoDX activation
+ownership could not be verified". A yielded lease owns nothing, so removal now retires only the
+lease and never edits ReShade.ini. Covered by installer-core (Windows and Linux CI) and companion
+tests.
+
+## Defect 3: RenoDX active in SDR after ReShade's rewrite (open)
+
+Because of that rewrite, RenoDX loaded in SDR sessions (backbuffer colour space 3, RenoDX shader
+injection in ReShade.log) although HDR was Off. This test machine's ReShade.ini now has the token
+back (`Effect Runtime Sync,Generic Depth,RenoDX@renodx-ue-extended.addon64`), matching the mod's
+SDR intent. Why the framework's config save drops the token is not established; needs a source
+look at the activation write versus ReShade's delayed save.
+
+## Follow-up: dev.5-native.1
+
+Inputs: FG Windows candidate run 47508093088 (artifact 15927986560, framework `82c97a35…`, a
+non-reproducible rebuild of the same source); installers from AMD development installer
+candidate run 47509401979 / 47509570657 (same product code). UI bytes are unchanged (dev.5).
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Upgrade dev.5 → native.1 (standalone) | PASS | First attempt refused the installed dev.5 framework ("An existing dependency differs"); fixed by admitting the dev.5 framework for upgrade. Then "Installed and verified". |
+| **FSR FG 2x, SDR** | **PASS, bounded** | Overlay "Frame Generation: FSR Active". FG log: 1,271 generated presents for 1,272 provider frames, prepared = images = 1,272, 0 errors/faults/warnings. |
+| FSR MFG 3x | FAIL on Radeon | Requires restart (RestartRequired=1). After restart the session routes through the NVIDIA swapchain path: `swapchain-rendering-adapter-support=6`, `pre-swapchain-device-binding=-1`, FG runtime Phase 6. Windows MFG needs NVIDIA (as documented); **the menu still offers 3x–6x on Radeon**, which is a UI capability defect. |
+| 2x → 3x live switch | Stuck retirement, exit OK | The 2x presenter waited on one scene lease (`recordedSceneLeases:1, sceneGPUComplete:0`) and logged it on every present (~23,500 lines). Save and quit still exited 0. |
+| Prepare for Vortex (with yielded lease) | PASS | "Ready for Vortex": owned files and private DLSS removed, shared requirements kept, lease retired, ReShade.ini untouched. |
+| Vortex one-click install | PASS | Extension loaded, single Install dialog, bundled package imported and installed, private DLSS runtime downloaded from NVIDIA's pinned URL and verified, 20 files hardlinked, receipt `owner vortex, phase active`, startup keys applied. Second run (after fixes) reused the existing download and showed no deploy error. |
+| Vortex removal | PASS | Removing the package restored startup keys and the previous `dxgi.dll` and kept the journal until the private DLSS requirement was removed; then ownership was fully released. |
+| Game from Vortex deployment | PASS, bounded | FSR SR 1344x840 → 1920x1200, Anti-Lag 2 frames advancing, Save and quit exit 0. |
+| Exits this session | PASS | Seven held-handle exits, all `0x00000000`, 8–16 s after Confirm (one recorder was interrupted). No new crash report. |
+
+Not live-tested in Vortex: a clean machine without shared requirements (the Nexus `nxm` and
+browser/Downloads routes are covered by fixtures; the `nxm` file ids were verified by real
+downloads), profile switching, interrupted deployment and Vortex → standalone.
+
+## Follow-up: dev.5-native.2 and native.3 (MFG, retirement, RenoDX, Vortex updates)
+
+Inputs: FG Windows candidate runs 47514003053 (native.2) and 47520372281 (native.3), installers
+from AMD development installer candidate run 47521125431. Framework `5a37435b…`, now committed
+and downloaded directly from a fixed raw URL.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| MFG presenter on native Windows | FIXED | Owner-4 sessions now reach the MFG presenter (`AMD-owned-swapchain` 0, route 4). Before, Windows used the NVIDIA wrapper. |
+| FSR MFG 3x crash (native.2) | FIXED in native.3 | native.2 crashed: Unreal fatal on `DXGI_ERROR_WAS_STILL_DRAWING` from a blocking Present after a late frame-latency slot. native.3 never fails a blocking Present for that. |
+| **FSR MFG 3x (native.3)** | **PASS functional, slow** | MFG active, owner 4, 2 generated per real frame (56 real / 112 generated in one sample). About 5–6 real fps on the 860M (about 28 fps without FG). |
+| FSR MFG 6x, live from 3x | PASS functional, phases dropped | Active at 6x; about 2.5–2.9 generated presented per real frame (the presenter skips phases it cannot fit). No crash; exit 0. |
+| Keyboard input at 6x in world | **OPEN** | After the live switch, keyboard input stopped reaching the game (mouse still worked) until restart. Not attributed. |
+| Live 6x → 2x at the main menu | **OPEN: GPU crash** | Stepping the count down quickly from 6x crashed with "GPU Crash dump Triggered" (device fault). Not sent; not attributed. |
+| Live 2x → 3x retirement | FIXED | Retired immediately (`retired:1`) with one lease awaiting a reset the game never issues; 2 log lines instead of about 23,500. |
+| RenoDX lease (normal path) | PASS | Fresh SDR start took a lease and wrote the token; ReShade kept it at exit; RenoDX not loaded next session. Reacquire on HDR toggle is covered by tests only (no HDR display). |
+| Vortex update native.1 → native.2 → native.3 | PASS after fixes | native.2 exposed: a sign-in-only framework link (404), requirement rejection during updates, and two replace prompts. All fixed; native.3 updated with one click in about 14 s with no prompts. |
+| Exits | PASS | Six more held-handle exits, all code 0 (8–16 s). Two crashes as listed above; both crash reports closed without sending. |
+
+## Other observations
+
+- The overlay label alternates "FSR – Active" / "Waiting / suspended" while SR evaluations keep
+  rising; cosmetic, counters are authoritative.
+- With Vortex auto-install on, downloading DLSS Enabler through Vortex installs it as an ordinary
+  mod into `~mods/version/version.dll`. Harmless but wrong; the Vortex work should claim it.
+
+Final machine state: Vortex owns the native.1 install with preferences restored (FSR custom 70%, FG Off, diagnostics off).
+
+Machine-readable record: [windows-2026-12-05.json](../qualification/providers/steam-26808837/windows-2026-12-05.json).

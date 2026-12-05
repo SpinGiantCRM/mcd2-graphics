@@ -281,27 +281,38 @@ BOOL CALLBACK initialize(PINIT_ONCE,void*,void**){
  event("qualified-ReShade-load",reshade?0:GetLastError());initializing=false;
  return TRUE; // Failure is stable for this session; no repeated SDK loading.
 }
-FARPROC factory(const char* name){
- if(initializing)return native(name);
- if(!InitOnceExecuteOnce(&once,initialize,nullptr,nullptr))return native(name);
- return reshade?GetProcAddress(reshade,name):native(name);
-}
 bool host_caller(void* caller){
  auto image=reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));auto dos=reinterpret_cast<IMAGE_DOS_HEADER*>(image);auto nt=reinterpret_cast<IMAGE_NT_HEADERS*>(image+dos->e_lfanew);
  auto address=reinterpret_cast<uintptr_t>(caller);return address>=image&&address<image+nt->OptionalHeader.SizeOfImage;
 }
+std::atomic<bool> bootstrapComplete{false};
+// Only the game's own call runs the one-time bootstrap. Injected helpers can create
+// factories from worker threads while Streamline is starting; letting them start or
+// wait on this initialization deadlocks the game. Until it completes they get the
+// system factory, which is never routed.
+FARPROC factory(const char* name,void* caller){
+ if(initializing)return native(name);
+ if(!bootstrapComplete.load(std::memory_order_acquire)&&!host_caller(caller))return native(name);
+ if(!InitOnceExecuteOnce(&once,initialize,nullptr,nullptr))return native(name);
+ bootstrapComplete.store(true,std::memory_order_release);
+ return reshade?GetProcAddress(reshade,name):native(name);
+}
 void route_result(HRESULT hr,void** out,void* caller){
  // Do not retain or route factories created internally by the SDK, overlays
  // or other DLLs. They are not this experiment's world presentation owner.
- if(SUCCEEDED(hr)&&out&&*out&&(amdFgSession||sdkReady)&&routeEnabled&&host_caller(caller)){
+ // AMD (owner 2) and MFG (owner 4, any DLSS/FSR mix) sessions own the swapchain
+ // through create_swap on every platform. Only the NVIDIA-only owner uses the
+ // native-Windows presentation wrapper; routing MFG there skipped its presenter.
+ const bool ownPresenter=amdFgSession||mfgFgSession;
+ if(SUCCEEDED(hr)&&out&&*out&&(ownPresenter||sdkReady)&&routeEnabled&&host_caller(caller)){
   const bool nativeWindows=!GetProcAddress(GetModuleHandleW(L"ntdll.dll"),"wine_get_version");
-  const auto ok=!amdFgSession&&nativeWindows?wrap_presentation_factory(static_cast<IUnknown*>(*out),out):attach(static_cast<IUnknown*>(*out));event("factory-route",ok?0:-1);
+  const auto ok=!ownPresenter&&nativeWindows?wrap_presentation_factory(static_cast<IUnknown*>(*out),out):attach(static_cast<IUnknown*>(*out));event("factory-route",ok?0:-1);
  }
 }
 }
-extern "C" HRESULT WINAPI CreateDXGIFactory(REFIID iid,void** out){auto f=reinterpret_cast<HRESULT(WINAPI*)(REFIID,void**)>(factory("CreateDXGIFactory"));if(!f)return E_NOINTERFACE;auto hr=f(iid,out);if(!initializing)route_result(hr,out,_ReturnAddress());return hr;}
-extern "C" HRESULT WINAPI CreateDXGIFactory1(REFIID iid,void** out){auto f=reinterpret_cast<HRESULT(WINAPI*)(REFIID,void**)>(factory("CreateDXGIFactory1"));if(!f)return E_NOINTERFACE;auto hr=f(iid,out);if(!initializing)route_result(hr,out,_ReturnAddress());return hr;}
-extern "C" HRESULT WINAPI CreateDXGIFactory2(UINT flags,REFIID iid,void** out){auto f=reinterpret_cast<HRESULT(WINAPI*)(UINT,REFIID,void**)>(factory("CreateDXGIFactory2"));if(!f)return E_NOINTERFACE;auto hr=f(flags,iid,out);if(!initializing)route_result(hr,out,_ReturnAddress());return hr;}
+extern "C" HRESULT WINAPI CreateDXGIFactory(REFIID iid,void** out){auto f=reinterpret_cast<HRESULT(WINAPI*)(REFIID,void**)>(factory("CreateDXGIFactory",_ReturnAddress()));if(!f)return E_NOINTERFACE;auto hr=f(iid,out);if(!initializing)route_result(hr,out,_ReturnAddress());return hr;}
+extern "C" HRESULT WINAPI CreateDXGIFactory1(REFIID iid,void** out){auto f=reinterpret_cast<HRESULT(WINAPI*)(REFIID,void**)>(factory("CreateDXGIFactory1",_ReturnAddress()));if(!f)return E_NOINTERFACE;auto hr=f(iid,out);if(!initializing)route_result(hr,out,_ReturnAddress());return hr;}
+extern "C" HRESULT WINAPI CreateDXGIFactory2(UINT flags,REFIID iid,void** out){auto f=reinterpret_cast<HRESULT(WINAPI*)(UINT,REFIID,void**)>(factory("CreateDXGIFactory2",_ReturnAddress()));if(!f)return E_NOINTERFACE;auto hr=f(flags,iid,out);if(!initializing)route_result(hr,out,_ReturnAddress());return hr;}
 extern "C" HRESULT WINAPI DXGIDeclareAdapterRemovalSupport(){auto f=reinterpret_cast<HRESULT(WINAPI*)()>(native("DXGIDeclareAdapterRemovalSupport"));return f?f():E_NOINTERFACE;}
 extern "C" HRESULT WINAPI DXGIGetDebugInterface1(UINT flags,REFIID iid,void** out){auto f=reinterpret_cast<HRESULT(WINAPI*)(UINT,REFIID,void**)>(native("DXGIGetDebugInterface1"));return f?f(flags,iid,out):E_NOINTERFACE;}
 extern "C" __declspec(dllexport) void mcd2_bootstrap_detach(){std::lock_guard guard(routesMutex);for(auto& r:routes)r.detach();event("factory-routes-detached",0);std::lock_guard traceGuard(receiptMutex);if(receipt){fclose(receipt);receipt=nullptr;}}

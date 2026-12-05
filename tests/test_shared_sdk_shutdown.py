@@ -38,8 +38,13 @@ class SharedSdkShutdownTests(unittest.TestCase):
         self.assertLess(body.index('amdRetiredForClose;}'), body.index('retired()==1'))
         self.assertLess(body.index('const int result=quiesce();'), body.index('std::lock_guard lock(mutex);privateLog'))
         retire = source.split('void try_retirement(){', 1)[1].split('\nint token_identity', 1)[0]
-        self.assertIn('const bool complete=!result&&!recordings&&fg_scene::cleanup();', retire)
+        self.assertIn('const bool sceneFreed=!result&&!recordings&&fg_scene::cleanup();', retire)
+        # Host-recording leases cover only scene copies: SDK retirement finishes
+        # while the copies stay allocated (never freed while a lease remains).
+        self.assertIn('const bool complete=!result&&(sceneFreed||recordings);', retire)
         self.assertIn('if(complete){retiring=false;amdRetiredForClose=ownerClosing;}', retire)
+        self.assertEqual(retire.count('fg_scene::cleanup()'), 1)
+        self.assertIn('now-lastLog>=5000', retire)
         self.assertIn('if(complete&&closing)try_shared_sdk_quiesce();return;', retire)
         notify = source.split('void mcd2_fg_sr_retired(){', 1)[1].split('\nextern "C"', 1)[0]
         self.assertIn('if(amd_owner()){try_shared_sdk_quiesce();return;}', notify)

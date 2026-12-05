@@ -21,7 +21,7 @@ public:
   period_=period_?(period_*3+delta)/4:delta;++samples_;return samples_>=2;
  }
  std::uint64_t period()const{return samples_>=2?period_:0;}
- PhaseSchedule schedule(std::uint64_t now,std::uint64_t previousPresentation,unsigned multiplier,std::uint64_t refresh,unsigned sync,bool tearing)const{
+ PhaseSchedule schedule(std::uint64_t now,std::uint64_t previousPresentation,unsigned multiplier,std::uint64_t refresh,unsigned sync,bool tearing,std::uint64_t owned=0)const{
   auto period=this->period();if(!now||!period||!refresh||multiplier<2||multiplier>6||sync>4||(tearing&&sync))return {};
   period=std::max(period,refresh*sync);
   // Explicit real-frame limiter: a requested multiplier cannot exceed the
@@ -31,7 +31,10 @@ public:
   auto step=period/multiplier;
   auto start=std::max(now,previousPresentation?previousPresentation+step:now);
   // A missed complete interval is a real-frame fallback, never a catch-up burst.
-  if(start-now>period||now>previous_+period)return {};
+  // Arrival to Present includes our own blocking generation. Only delay beyond
+  // that measured work is a missed game interval.
+  if(owned>250000000||now<previous_||owned>now-previous_)return {};
+  if(start-now>period||now-previous_-owned>period)return {};
   return {start,step,start+step*(multiplier-1),multiplier,sync?1u:0u,limited};
  }
 };

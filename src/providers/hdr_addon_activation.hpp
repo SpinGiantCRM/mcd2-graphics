@@ -44,11 +44,16 @@ struct Result {bool ready=false,conflict=false,pendingRestart=false;};
 class Activation {
  bool changed_=false;
 public:
- template<class Backend>Result apply(bool hdr,bool resident,Backend&b){
+ // reacquire: the player changed HDR Output in the game menu during this
+ // process. Only then may a Yielded lease be replaced; the current key becomes
+ // the new original, so earlier external edits are kept as the baseline.
+ template<class Backend>Result apply(bool hdr,bool resident,Backend&b,bool reacquire=false){
   Key current;std::optional<Receipt>r;if(!b.read(current)||!valid(current)||!b.load(r))return {false,true};
   auto conflict=[&](){if(r){r->phase=Phase::Yielded;b.save(r);}return Result{false,true};};
   if(r){
-   if(!valid(*r)||r->phase==Phase::Yielded)return {false,true};
+   if(!valid(*r))return {false,true};
+   if(r->phase==Phase::Yielded){if(!reacquire)return {false,true};if(!b.save(std::nullopt))return {false,true};r.reset();}
+   else
    if(r->phase==Phase::Restoring){
     if(current==r->last){if(!b.write(current,r->original))return conflict();changed_=true;current=r->original;}
     else if(!(current==r->original))return conflict();

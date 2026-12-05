@@ -1,0 +1,10 @@
+{
+ "schemaVersion": 1,
+ "note": "Exact tested ReShade PR435 framework builds committed for direct download. Each entry is the binary SHA-256, the commit that contains it and its repository path.",
+ "frameworks": {
+  "5a37435b11c1bd6b765a1ae98a3134f1e95bb71a9a837b527b68fa62744c9df9": {
+   "commit": "67511eb23c73c6e75215faf10827d06a246bf834",
+   "path": "qualification/fg-release/dependencies/framework/5a37435b11c1bd6b765a1ae98a3134f1e95bb71a9a837b527b68fa62744c9df9/ReShade64.dll"
+  }
+ }
+}

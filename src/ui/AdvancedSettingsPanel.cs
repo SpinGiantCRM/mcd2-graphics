@@ -53,7 +53,7 @@ public class AdvancedSettingsPanel : ModWidget, IModResettable {
  public void Upscaling(){Category=0;Populate();}public void FrameGeneration(){Category=1;Populate();}public void Diagnostics(){Category=2;Populate();}
  public void Populate(){
   if(Controls==null||Manager==null)return;Controls.ClearChildren();Rows.Clear();Details=null;AllocationSummary=null;
-  if(Category==0){Add(0);Add(1);}else if(Category==1){Add(7);Add(6);Add(8);Add(2);Add(3);AllocationSummary=Ui.Text(WidgetTree,Manager.FgAllocationSummary(),18);if(AllocationSummary!=null)Controls.AddChild(AllocationSummary);}else{Add(4);Add(5);Details=Ui.Create(this,Unreal.ClassOf<AdvancedInfoWidget>()) as AdvancedInfoWidget;if(Details!=null){var scroll=UGameplayStatics.SpawnObject(Unreal.ClassOf<UScrollBox>(),WidgetTree) as UScrollBox;if(scroll!=null){scroll.AddChild(Details);var box=UGameplayStatics.SpawnObject(Unreal.ClassOf<USizeBox>(),WidgetTree) as USizeBox;if(box!=null){box.SetHeightOverride(300);box.AddChild(scroll);Controls.AddChild(box);}}}}
+  if(Category==0){Add(0);Add(1);}else if(Category==1){Add(7);Add(6);Add(8);Add(2);Add(3);AllocationSummary=Ui.Text(WidgetTree,Manager.FgAllocationSummary(),28);if(AllocationSummary!=null)Controls.AddChild(AllocationSummary);}else{Add(4);Add(5);Details=Ui.Create(this,Unreal.ClassOf<AdvancedInfoWidget>()) as AdvancedInfoWidget;if(Details!=null){var scroll=UGameplayStatics.SpawnObject(Unreal.ClassOf<UScrollBox>(),WidgetTree) as UScrollBox;if(scroll!=null){scroll.AddChild(Details);var box=UGameplayStatics.SpawnObject(Unreal.ClassOf<USizeBox>(),WidgetTree) as USizeBox;if(box!=null){box.SetHeightOverride(300);box.AddChild(scroll);Controls.AddChild(box);}}}}
   SelectCategory();
   Selected=Category==0?0:Category==1?2:4;ShowHelp(Selected);Refresh();
  }
