@@ -156,6 +156,14 @@ def assemble(archive, archive_sha, source_commit, output, version, artifact_url)
                     safe_name(name)
                     if not re.fullmatch('[a-f0-9]{64}',pin):raise ValueError('Invalid dev.4 ownership hash')
                 for installed in dev4['versions']:prior[installed]=dict(dev4['files'])
+            if int(version.rsplit('.',1)[1])>=6:
+                dev5=json.loads((ROOT/'qualification/providers/dev5-upgrade-files.json').read_text())
+                if dev5['versions']!=['0.5.0-integration.dev.5','0.5.0-integration.dev.5-install.1'] or not dev5['files']:
+                    raise ValueError('Expected the dev.5 ownership map')
+                for name,pin in dev5['files'].items():
+                    safe_name(name)
+                    if not re.fullmatch('[a-f0-9]{64}',pin):raise ValueError('Invalid dev.5 ownership hash')
+                for installed in dev5['versions']:prior[installed]=dict(dev5['files'])
         manifest = {'version': version, 'candidateOnly': True,
                     'description': ('Development candidate: Game Pass, FSR, native/software/mixed MFG. Runtime qualification is pending; benchmarks are held.' if complete_mfg else 'Development candidate: FSR upscaling and AMD Frame Generation; Anti-Lag 2 requires a supported Windows Radeon driver. Windows GPU qualification is pending.'),
                     'uiMetadataVersion': ui['version'],
