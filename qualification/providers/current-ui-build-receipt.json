@@ -3,14 +3,14 @@
   "candidateOnly": true,
   "version": "0.5.0-integration.dev.5",
   "sourceFileSHA256": {
-    "src/ui/ModActor.cs": "e65575262d716f716be3a6c4e78be3384bc5ae71b9e58559328c5886e9a9b44a",
+    "src/ui/ModActor.cs": "d7f9bd4877bdb2a14629ba31154f65a25023d286fb606e2bd9d8ef8a261d7cf7",
     "src/ui/ProviderSaveWords.cs": "ae796d9934e3b418e08e035d67eb1d0b3c256a30631cf37f6a710897812fdfee",
-    "src/ui/ProviderMenuClient.cs": "3234606efe88f737c2bd4a4989b8b3b4a2a8e673b43ad4db97482fd413bdf9dc",
+    "src/ui/ProviderMenuClient.cs": "e2393c4768928a26c45bc30f64618562b10b46c43f8362756d30faf3a63b3171",
     "src/ui/ProviderRuntimeWords.cs": "fa5f8626af17474a0f60557050b55fbc470ac549726b0e969a810910d0bb632b",
     "src/ui/ProviderRuntimeClient.cs": "a2e6ca15c9622793ae63260b6510a63bd6bb9f351cc5fdd02f84728fc032e1b6",
-    "src/ui/AdvancedSettings.cs": "63f229d38d83df2255e5e8c51a2cc5605117eb205950047e8e98ef6470e0a862",
-    "src/ui/AdvancedInfoWidget.cs": "2b8ae2aa8daf6580840d7e6a5f1a950019cc98d60557387d71ce28276dcaefe2",
-    "src/ui/AdvancedSettingsPanel.cs": "17d49b9187c67268d86dba250578e59f02e0a039bf4c3ce423ddb4ce71cbffd4",
+    "src/ui/AdvancedSettings.cs": "c0f3ccf17497bdedec8eb03f36576b0b21284a222ccc9a310681a64c1ab9c271",
+    "src/ui/AdvancedInfoWidget.cs": "f6fd6df0f9a646eaf8bb54f3b2fdb8666aa501dfcf029c3de4f4124077f01f38",
+    "src/ui/AdvancedSettingsPanel.cs": "fd42b7d53dcceafa8f29c5962359e080e7a5e9df2348f8d2f72753a50ebe784a",
     "src/ui/NativeSettingsWidgets.cs": "3110705bf8733224e2926b8553e18ff0cefcaac3df579d7dfe6405ec1f679c4d",
     "src/ui/RuntimeDiagnostics.cs": "fc3b3890f8e4f588c9a72c81a2005e1e12ba78f3c38077ded8b52aa18ddcd139",
     "src/ui/RuntimeDiagnosticsOverlay.cs": "cde3b72de1a23c161f83ad00cf6900599057d6fcefb026dd8839b494b962a540",
@@ -23,29 +23,29 @@
     "manifest.json": "81bd113a7240a918bbaafaaa618774e3a5b68853b7a85dc0822780559fea7483"
   },
   "payloadSHA256": {
-    "MCD2Graphics_P.pak": "e35c6b23edac7bac8d88ac8ecb645a1304da65102587f23c58a73499cdb5f25a",
-    "MCD2Graphics_P.ucas": "eb97c447f5443cd290f701a995c68fbc59d96c323e839a8e4c971629faebad45",
-    "MCD2Graphics_P.utoc": "066e822bd4d8856a9e646309c54e83a8194f45120e63014aee18c4177f9a2234"
+    "MCD2Graphics_P.pak": "23bbad7c7182f04b138b50072a1de8a68592e80c3a9423770f08f223460423c0",
+    "MCD2Graphics_P.ucas": "07cb92b5f4c1292eb6b3d8116154585eca80a8b10fae9a0b89429dabcb90903b",
+    "MCD2Graphics_P.utoc": "a27da1d15bd1e2afecdb20dfabed0cf815f1032dd9f65eb246e7677b085bb9e3"
   },
   "metadataAPI": "Blueprint Loader 2.0 BP_ModInfo; SDK-generated versioned metadata; no popup API",
   "compiler": "NeoRune 1.0.0 / .NET reference pack 10.0.13",
   "toolSHA256": {
-    "dotnet": "8b3d902364f618e31e029d4eba077d52c141dd641e375f4555715604806e44b6",
+    "dotnet": "abce6623a6729059cf39bb0f728c4a7804f625895099c88c17e6e704661e09eb",
     "Microsoft.CodeAnalysis.CSharp.dll": "fc571a6647ac45b0b0dc1866b795529bb2eeb93adf9be97fcd5903cf482f700a",
     "Microsoft.CodeAnalysis.dll": "55618d457128eec582017545b8929ebf195669003b6ec737110f9519e1711d28",
     "NeoRune.Assets.dll": "836e6739c5c4748474193928814ed2ed6ea2b15552a2dd2faa7a449550f0e712",
     "NeoRune.Bindings.dll": "a72c9119856ef1ff1223a04621d54bd839e6ce1d2fc5d6b4a83bbeff9dd37fee",
     "NeoRune.Compiler.dll": "451c4b43321fc05c08596cb01836d617818a0b10d8e7748c4bdd57fce3216255",
     "NeoRune.Discovery.dll": "2a13b45f8471e4876a2aab7914eb41f67afda4995c8121fa790e056389e11d94",
+    "neorune.dll": "9ffeb3dbc2db899aa9785d8fabdd113c456fbe3f2b52f11d077e5742b599ade5",
     "NeoRune.Packaging.dll": "ec24fb69caa5418f86506089345e50a8acabc48ce0cc927dcaf738a2eaa975b6",
     "Newtonsoft.Json.dll": "a28c251dfe36d881e9e2462e171441b8b0ec156fe3f452602c9149b1b9efe05b",
     "UAssetAPI.dll": "5a70229f28af788925908619f72f0bb4ae337c1c88faba7ed09b919133942d60",
-    "ZstdSharp.dll": "5d597fb07c93f99bcbbcf1265bfc60de1f1f8fc070a3acc36f0371a86c326b16",
-    "neorune.dll": "9ffeb3dbc2db899aa9785d8fabdd113c456fbe3f2b52f11d077e5742b599ade5"
+    "ZstdSharp.dll": "5d597fb07c93f99bcbbcf1265bfc60de1f1f8fc070a3acc36f0371a86c326b16"
   },
   "packToolSHA256": {
-    "repak.exe": "f36ddee2ed70cc9564b20c3d4b30a9432a8c2b8f171beff7bf5ffcf5ace52364",
-    "retoc.exe": "f36ddee2ed70cc9564b20c3d4b30a9432a8c2b8f171beff7bf5ffcf5ace52364"
+    "repak.exe": "fcd538e5994b9bb833622d425ae346f4e0692f02d4b0025114a559f9b6286022",
+    "retoc.exe": "a145f3557ec60b163ed1b78b2f380232d2753fa30350c8013c98e171db3ae7e7"
   },
   "sdkInputSHA256": {
     "src/Coroutine.cs": "dcdcd43fb32f22ebc3143ea24ee66e83f9f59efe3089e5cd259d0ee033ea2036",
@@ -90,5 +90,5 @@
   "WindowsQualified": false,
   "LinuxRuntimeQualified": false,
   "publishedPayloadChanged": false,
-  "archiveSHA256": "6f5b4b9236c8900e4677e680a6a69687f76cfd0db9f7756fbe1f1bb76a58b088"
+  "archiveSHA256": "72a5596f5cfd2eb877945b44702132586acbc8cd29f17a5805d5b6ad3a959cb8"
 }

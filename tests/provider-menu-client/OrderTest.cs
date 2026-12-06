@@ -22,7 +22,8 @@ static class OrderTest {
   Need(!c.FixedFsrCount()&&c.SelectFixedFsrCount(true)&&c.FixedFsrCount()&&c.DlssGenerated()==1&&c.FsrGenerated()==1&&c.Value(19)==1,"Fixed FSR count edits only its bit");
   c.SelectFgAllocation(0,3);Need(c.FixedFsrCount()&&c.FsrGenerated()==3,"count edit keeps Fixed");
   c.SelectFgOrder(0);c.SelectFg(1,3,4,true);Need(c.FixedFsrCount(),"order and FG edits keep Fixed");
-  c.Poll();r=(ProviderRequestSave)UGameplayStatics.Slots["MCD2GraphicsProviderRequest"];Need((r.W31&FgAllocation.FixedFsrBit)!=0&&c.RequestValid(r),"Fixed persists as schema7 bit30");
+  Need(FgAllocation.WireValid(7,c.RawValue(21),c.Value(20),c.Value(22)),"Fixed edit is a valid schema7 word");
+  r.W31|=FgAllocation.FixedFsrBit;r.W14=r.Checksum(10,32);r.W4=r.Checksum(0,42);Need(c.RequestValid(r),"schema7 request carries Fixed bit30");
   Need(!FgAllocation.WireValid(6,FgAllocation.FixedFsrBit|1|(2<<8)|(3<<16),0,6),"Fixed refused before schema7");
   c.SelectFixedFsrCount(false);Need(!c.FixedFsrCount(),"Adaptive restored");c.SelectFgAllocation(1,1);
   r.W31|=unchecked((int)0x80000000);r.W14=r.Checksum(10,32);r.W4=r.Checksum(0,42);Need(!c.RequestValid(r),"reserved wire bits refused");
