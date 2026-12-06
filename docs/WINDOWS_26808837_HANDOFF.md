@@ -46,21 +46,23 @@ DLSS SR, Reflex, DLSS 2x, DRS preset C, mixed modes, and optionally MFG Ada Unlo
 
 Re-run Linux for any change to native code, UI, shaders, engine layout or payload hashes.
 
-## Current candidate: dev.5-native.5 (6 December 2026)
+## Current candidate: dev.5-native.7 (7 December 2026) — Linux retest only
 
-`0.5.0-integration.dev.5-native.5-install.1`: installers run 47639026973, native run 47638452587
-(source fb30883), UI rebuilt on Windows (NeoRune 1.0.0 from NuGet, .NET SDK 10.0.402). Adds
+`0.5.0-integration.dev.5-native.7-install.1`: installers run 47663883945, native run 47662419533
+(source 51351a9, merge d2d9d4d, bridge `3f86b3e3…`), UI payload unchanged since native.5
+(rebuilt on Windows with NeoRune 1.0.0 and .NET SDK 10.0.402). Contents since the last upload:
 **FSR Frame Count: Adaptive / Fixed** (record bit 30, bridge export `mcd2_mfg_adaptive_v1`,
-applied live). Windows: Vortex update, menu row/help, live toggle and exits PASS; see the
-qualification record. **Open on Windows:** a presenter pacing sawtooth on the Radeon 860M (real
-period climbs to 250 ms and resets, at every count) and the adaptive measurement fix that is in
-source after native.5 but not yet in a CI artifact. Fractional FG: investigated, not implemented
+applied live), the adaptive count measured from presented frames, and a presenter cadence that
+no longer runs away when the game is held (the native.5 sawtooth). Windows / Radeon 860M: Vortex
+update native.6 → native.7, Adaptive and Fixed in game, live toggle, exit and the GPU host
+suite PASS; see the qualification record's 7 December follow-up. Installed native.4, .5 and .6
+packages update in place. Fractional FG: investigated, not implemented
 ([findings](MFG_FRACTIONAL_FG_INVESTIGATION.md)).
 
-**Linux must be re-run** on the exact artifact: GPU host suite with and without
-`MCD2_OWNED_FIXED_COUNT=1` (the fast 2x `next-batch-prepares-during-presentation` check is
-timing-flaky on the Radeon laptop for old and new bridges alike), in-game MFG pacing (watch for
-the same sawtooth), the toggle in both directions, and exit.
+**Linux must be re-run** on this exact artifact before upload: GPU host suite with and without
+`MCD2_OWNED_FIXED_COUNT=1` at 2x–6x, in-game MFG pacing in Adaptive and Fixed (steady period, no
+climb to 250 ms, generated frames advancing), the toggle in both directions, and exit. NVIDIA
+and visual review remain unrun.
 
 ## Adaptive FSR count (source only, 6 December 2026)
 

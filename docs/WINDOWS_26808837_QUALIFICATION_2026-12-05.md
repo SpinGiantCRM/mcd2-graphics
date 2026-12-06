@@ -166,6 +166,46 @@ Not run: a CI build of this source, the menu/diagnostics text in game (the UI pa
 add-on were not rebuilt locally), Linux/Proton, NVIDIA (adaptive is FSR-only), and a visual review
 of count changes during play.
 
+## Follow-up: dev.5-native.7 (presenter cadence), 7 December 2026
+
+Package: `0.5.0-integration.dev.5-native.7-install.1` from AMD development installer candidate
+run 47663883945; native artifact FG Windows candidate run 47662419533 (archive `43fc5036…`,
+source 51351a9, merge d2d9d4d with an identical tree; bridge `3f86b3e3…`). Same machine and
+settings, 6x requested (FSR 5), in a heavier courtyard scene than the native.5 checks.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Vortex update native.6 → native.7 | PASS | One click; all 19 manifest files match on disk. |
+| Adaptive, 6x requested | PASS | Overlay: FSR Active, MFG phases Active; ~11.7 real fps, ~33.6 generated/s (~45 shown fps); timing status 6 (reduced). |
+| Live toggle to Fixed and back | PASS | Fixed 6x: ~7.0 real fps, ~35.5 generated/s (~5 per real, ~42 shown fps), timing status 1; back to Adaptive without restart. |
+| Exit | PASS | Held-handle exit `0x00000000`, no crash reporter. |
+| GPU host suite (local build of 51351a9) | PASS | 2x–6x, fast and slow cadence, with and without `MCD2_OWNED_FIXED_COUNT=1` (20/20); ABI, allocation and timeline (`-Werror`) tests pass. |
+
+**Presenter cadence (fixed in native.7).** Timed local trace builds (`MCD2_MFG_TRACE`, not
+shipped) showed the game waiting for each batch outside the bridge's `Present` wait in this
+scene. A late batch shifted all phases, so each measured period grew by the delay until the
+250 ms limit reset it, at every count (~4.5 real fps); a paced period above twice the unpaced
+one was also treated as a stall, so Fixed 6x cycled one batch and three real-frame fallbacks
+(~26 shown fps), and fallbacks repeated the last batch's shown count, so Adaptive stayed at 6x.
+native.7 keeps the real frame's slot (measured period less 1/16), compresses late phases
+(never below one refresh interval), re-seeds the cadence on a longer period below the stall
+limit, and counts a fallback as one shown frame. Same scene with local builds: Adaptive went
+from the sawtooth to a steady 4x (~12 real, ~48 shown fps); Fixed 6x to 7.5 real and ~45 shown
+fps with no fallbacks. In the lighter scene the native.6 source already held 4x (13.7 real fps)
+and Fixed 3x/6x steadily; native.7 was not re-measured there.
+
+**native.6** (run 47645510407, adaptive measurement from presented frames) was pinned and
+installed through Vortex but superseded: in this scene its CI bridge stopped FG with a runtime
+error (FG runtime phase 6) in two launches, while a local build of the same source generated
+in the same scene (poorly, with the sawtooth). The difference was not isolated; native.7's CI
+bridge and installed package generate normally. During that test a bridge swap wrote through
+Vortex's hardlink into the staged native.5 copy and blocked the deploy; the staged file was
+restored from the native.5 package before the update.
+
+Not run: Linux/Proton, NVIDIA, visual review, native.7 in the lighter scene. Final machine
+state: Vortex owns native.7 (all 19 files verified); preferences restored to FG Off, FSR
+generated frames 1, FSR Frame Count Adaptive, diagnostics off, Anti-Lag 2 On.
+
 ## Follow-up: dev.5-native.5 (Adaptive/Fixed toggle), 6 December 2026
 
 Package: `0.5.0-integration.dev.5-native.5-install.1` from AMD development installer candidate
@@ -184,7 +224,7 @@ settings as above, 6x requested (FSR 5).
 
 Cause, from local trace builds of the next source (`MCD2_MFG_TRACE`, not shipped):
 
-- **Presenter pacing sawtooth (open, not caused by the count).** At every count, including 2x
+- **Presenter pacing sawtooth (fixed in native.7; see the 7 December follow-up).** At every count, including 2x
   and 3x, the real period starts near 60–70 ms after a reset and climbs over about 5 s to the
   250 ms admission limit, then the cadence resets (about 11 real fps unpaced) and it climbs
   again. Anti-Lag 2 Off: no change. Subtracting the full presenter wait from the measured

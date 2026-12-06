@@ -330,5 +330,32 @@
    "visual review"
   ],
   "finalMachineState": "Vortex owns native.5 (bridge hash re-verified); FG Off, FSR generated frames 1, FSR Frame Count Adaptive, diagnostics off, Anti-Lag 2 On"
+ },
+ "followUpNative7": {
+  "date": "2026-12-07",
+  "package": "0.5.0-integration.dev.5-native.7-install.1",
+  "installersRun": 47663883945,
+  "nativeRun": 47662419533,
+  "nativeArchiveSHA256": "43fc5036baa7d8ceeb18b6fd767b4c6332ddf4b683d9a43c1b75f51b4f224cf6",
+  "sourceCommit": "51351a9c9058c80bf54a973d91d7cf1a69c12bd9",
+  "mergeCommit": "d2d9d4d71ad63956f0d6f05651ea6a1aefe4d4ef",
+  "bridgeSHA256Prefix": "3f86b3e3",
+  "checks": {
+   "vortexUpdateFromNative6": "PASS, 19/19 files match",
+   "adaptive6x": "PASS, ~11.7 real fps, ~33.6 generated/s, timing status 6",
+   "fixed6x": "PASS, ~7.0 real fps, ~35.5 generated/s, timing status 1",
+   "liveToggle": "PASS both directions",
+   "exit": "0x00000000, no crash reporter",
+   "gpuHostSuiteLocalBuild": "PASS 20/20 (2x-6x, fast/slow, adaptive/fixed)"
+  },
+  "cadenceFix": "real frame keeps its slot (period less 1/16), late phases compress to >= one refresh, cadence re-seeds on a longer period below the stall limit, fallbacks count one shown frame; same scene local builds: Adaptive sawtooth (~4.5 real fps) -> steady 4x (~12 real, ~48 shown), Fixed 6x 75% fallbacks (~26 shown) -> 7.5 real, ~45 shown",
+  "native6": "pinned (run 47645510407) and installed, superseded: CI bridge stopped FG with runtime phase 6 in this scene in two launches; a local build of the same source generated; not isolated",
+  "notRun": [
+   "Linux/Proton",
+   "NVIDIA",
+   "visual review",
+   "native.7 in the lighter scene"
+  ],
+  "finalState": "Vortex owns native.7; FG Off, FSR generated frames 1, FSR Frame Count Adaptive, diagnostics off, Anti-Lag 2 On"
  }
 }
