@@ -200,13 +200,36 @@
    "crashReports": 0
   },
   "keyboardInputInMfg": {
-   "result": "OPEN",
+   "result": "RESOLVED_NOT_A_DEFECT",
    "sequence": "12 keys (M x6, I, Esc x3, I, Esc), 5 s apart, in world",
    "fsrFg2xOwner2": "12/12",
    "mfg3xLive": "about 8/12, intermittent drops",
    "mfg6xFreshStart": "dead after about 5 keys; a mouse click restores it",
    "focusAndForeground": "game window",
-   "attributed": false
+   "attributed": true,
+   "rootCause": "Game-side input sampling plus harness tap lengths, not the mod. Keys are sampled on rendered frames, and MFG output is paced to the display refresh, so rendered frames are limited to refresh/total (60 Hz panel: 6x = 10 rendered fps). A tap whose press and release fall inside one rendered frame is missed. Esc/Back fires only on a short tap (about 0.2 s, measured in rendered frames), so longer holds never trigger it at any FG setting; this looked like Esc being stuck.",
+   "retest6xFreshStart20261206": {
+    "mKey60ms": "6/20 and 5/20 dropped",
+    "mKey120ms": "0/20 dropped",
+    "mKey250ms": "0/20 dropped",
+    "iKey300ms": "0/4 dropped",
+    "escTap100ms": "0/6 dropped",
+    "escHold150ms": "2/6 dropped",
+    "escHold300ms": "4/4 dropped",
+    "twelveKeySequence60ms": "11/12",
+    "guiThreadFocusActiveCapture": "game window throughout",
+    "escAsyncKeyStateWhileDropped": "released",
+    "displayRefreshHz": 60,
+    "exitCodeHex": "00000000"
+   },
+   "change": "FG count help text now states the refresh/total limit on rendered frames",
+   "controlFgOff20261206": {
+    "mKey60ms": "3/20 dropped",
+    "escHold300ms": "4/4 dropped",
+    "escTap100ms": "0/4 dropped",
+    "exitCodeHex": "00000000"
+   },
+   "harnessNote": "Use 100-120 ms taps for scripted keyboard checks; 60 ms taps and 300 ms+ Esc holds fail without FG too."
   },
   "mfg6xGeneration": "cadence-limited on Radeon 860M; generated/real varied 1.1-4.4 between sessions",
   "inWorldCountChangeNeededSecondRestart": true,

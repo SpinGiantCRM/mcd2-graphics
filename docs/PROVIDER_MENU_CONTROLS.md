@@ -40,7 +40,10 @@ historical inputs, not this release's qualification.
 The advanced Frame Generation page has separate **DLSS Generated Frames** and
 **FSR Generated Frames** controls alongside the existing preset/version overrides.
 Each count is added to one rendered frame: **2 DLSS + 3 FSR + 1 rendered = 6x**.
-The two providers share a maximum of five generated frames. Basic FG On/Off and
+The two providers share a maximum of five generated frames. Output is paced to
+the display refresh, so rendered frames are limited to the refresh rate divided by the total (60 Hz at
+6x leaves 10 rendered fps); the count help states this because the game samples
+input only on rendered frames. Basic FG On/Off and
 provider selection remain in Video, where ordinary FG defaults to 2x without
 visiting the extra settings. There is no separate Standard mode selector. **Frame Order** defaults to
 **Automatic**; its other choices are the supported full DLSS/FSR sequences.

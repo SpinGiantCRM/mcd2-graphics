@@ -59,8 +59,10 @@ live virtual ↔ native switch (`liveRouteSwitch`). **Linux must be re-run** on 
   MFG → Off → MFG resumes.
 - [ ] Everything listed under native.3 below.
 
-Windows still open: keyboard input in MFG sessions (load-dependent, see the qualification
-record); an FG count change made from the in-world menu needs a second restart; MFG on NVIDIA.
+Windows keyboard input in MFG sessions is explained and is not a mod defect: rendered frames are
+limited to refresh ÷ total, the game samples keys on rendered frames, and Esc fires only on a short tap
+(FG Off control included; see the qualification record). Scripted key checks should use 100–120 ms taps. The new FG count help
+sentence (rendered-frame limit) is source-only until the next installer build; check it in game then. Still open: an FG count change made from the in-world menu needs a second restart; MFG on NVIDIA.
 
 ## After dev.5-native.3 (5 December 2026)
 
