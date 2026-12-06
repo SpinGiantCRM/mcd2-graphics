@@ -10,7 +10,7 @@ static class OrderTest {
   Need(FgAllocation.ResolveOrder(2,3,0,2)==10,"Automatic balanced example");
   Need(FgAllocation.ResolveOrder(2,3,35,2)==-1&&FgAllocation.ResolveOrder(2,3,35,5)==3,"manual exact native-grid limit");
   Need(FgAllocation.ResolveOrder(2,2,0,4)==10,"balanced both providers at5x");
-  Need(FgAllocation.Sequence(10,2,3,true)=="Real → FSR → DLSS → FSR → DLSS → FSR → Real","full timeline");
+  Need(FgAllocation.Sequence(10,2,3,true)=="Real > FSR > DLSS > FSR > DLSS > FSR > Real","full timeline");
   var a=new ProviderAuthoritySave{W0=0x3244434d,W1=0x00315341,W2=1,W3=176,W5=321,W11=2,W12=0x3244434d,W13=0x00364947,W14=1,W15=128,W18=6,W19=7,W20=1,W21=1,W22=6700,W23=7700,W24=1,W25=6700,W26=7700,W27=1,W28=6700,W29=7700,W30=1,W33=2|(2<<8)|(3<<16),W34=6,W36=1,W38=1000,W39=203,W40=203};
   a.W16=a.Checksum(12,32);a.W4=a.Checksum(0,44);UGameplayStatics.Slots.Clear();UGameplayStatics.Slots["MCD2GraphicsProviderAuthority"]=a;
   var c=new ProviderMenuClient();c.Poll();Need(c.Ready&&c.FrameOrder()==0,"schema6 Automatic migration");

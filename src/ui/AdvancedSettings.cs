@@ -285,7 +285,7 @@ public static class FgAllocation {
  public static int NativeMaximumNeeded(int dlss,int fsr,int order=0){int mask=ResolveOrder(dlss,fsr,order,5);return mask<0?6:NativeCountForMask(dlss+fsr+1,mask);}
  public static string Sequence(int mask,int dlss,int fsr,bool endpoints){
   if(!Valid(dlss,fsr) || mask<0 || mask>=(1<<(dlss+fsr)))return "Order unavailable";string result=endpoints?"Real":"";
-  for(int slot=0;slot<dlss+fsr;slot++){if(result!="")result+=endpoints?" → ":"/";result+=(mask&(1<<slot))!=0?"DLSS":"FSR";}return endpoints?result+" → Real":result;
+  for(int slot=0;slot<dlss+fsr;slot++){if(result!="")result+=endpoints?" > ":"/";result+=(mask&(1<<slot))!=0?"DLSS":"FSR";}return endpoints?result+" > Real":result;
  }
  public static bool Supported(int dlss,int fsr,int sr,int providers,int softwareMask,int nativeMaximum,int mixedNativeMaximum,int startupOwner,int vendor,int order=0){
   if(!ValidOrder(dlss,fsr,order) || providers<0 || providers>3 || (softwareMask&~124)!=0 || nativeMaximum<0 || nativeMaximum>5 || mixedNativeMaximum<0 || mixedNativeMaximum>5)return false;
