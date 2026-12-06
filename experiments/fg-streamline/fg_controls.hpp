@@ -68,7 +68,7 @@ void poll(a::device*device,const std::filesystem::path&policy,unsigned active){
  mfgTimingStatus=mfgRefreshMilliHz=mfgTargetRealMilliFps=0;
  if(shared){auto module=GetModuleHandleW(L"mcd2-mfg-game-bridge.dll");auto get=module?reinterpret_cast<int(*)(MCD2MfgTimingV1*)>(GetProcAddress(module,"mcd2_mfg_timing_v1")):nullptr;
   MCD2MfgTimingV1 timing{};timing.size=sizeof(timing);
-  if(get&&!get(&timing)&&timing.status<=5&&timing.refreshMilliHz<=2000000){mfgTimingStatus=timing.status;mfgRefreshMilliHz=timing.refreshMilliHz;
+  if(get&&!get(&timing)&&timing.status<=6&&timing.refreshMilliHz<=2000000){mfgTimingStatus=timing.status;mfgRefreshMilliHz=timing.refreshMilliHz;
    if(timing.scheduledRealPeriodNs>=2000000&&timing.scheduledRealPeriodNs<=250000000)mfgTargetRealMilliFps=unsigned(1000000000000ull/timing.scheduledRealPeriodNs);
   }
  }

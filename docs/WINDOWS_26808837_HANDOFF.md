@@ -46,6 +46,15 @@ DLSS SR, Reflex, DLSS 2x, DRS preset C, mixed modes, and optionally MFG Ada Unlo
 
 Re-run Linux for any change to native code, UI, shaders, engine layout or payload hashes.
 
+## Next candidate: adaptive FSR count (source only, 6 December 2026)
+
+The MFG bridge now shows an FSR-only count as a maximum (`AdaptiveMultiplier`), and diagnostics
+gain timing status 6 ("Adaptive"). The refresh cap stays on with V-Sync off, because lifting it ran
+away on the Radeon. It was tested on Windows with local builds only (see the qualification record).
+It needs a pinned CI candidate, a Windows retest on that exact artifact (menu text, diagnostics,
+4x-from-6x settling, keyboard, exit), and **Linux re-run**: GPU host suite (`short-session-keeps-request`,
+counters per effective plan) and in-game MFG pacing. DLSS and mixed counts are unchanged.
+
 ## After dev.5-native.4 (6 December 2026)
 
 Current candidate: `0.5.0-integration.dev.5-native.4-install.1` (FG Windows candidate run 47528350220,

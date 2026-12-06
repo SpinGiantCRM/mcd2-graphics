@@ -20,4 +20,41 @@ int main(){
  assert(!busy.schedule(1078000000,1030000000,4,4166666,0,false,400000000));
  assert(!busy.schedule(1078000000,1030000000,4,4166666,0,false,~0ull));
  assert(!c.observe(2110000000));assert(c.observe(2230000000));assert(!c.observe(2240000000));assert(!c.period());
+ // The refresh limiter also holds with V-Sync off and tearing (an unclamped
+ // period ran away on a GPU-bound Radeon): a 30 ms game at 6x/60 Hz is paced at
+ // refresh*multiplier either way.
+ RealCadence fastGame;fastGame.observe(1000000000);fastGame.observe(1030000000);assert(fastGame.observe(1060000000));
+ for(bool tearing:{false,true}){auto held=fastGame.schedule(1061000000,1030000000,6,16666666,0,tearing);assert(held&&held.limited&&held.step==16666666);}
+ // Adaptive count, simulated. Each real frame takes render + (m-1)*generate on
+ // the GPU; with output held to the refresh it also takes at least refresh*m.
+ struct Model{uint64_t render,generate,refresh;bool held;};
+ auto simulate=[](Model g,unsigned requested,unsigned frames,std::array<unsigned,7>& tail,unsigned tailFrames){
+  AdaptiveMultiplier a;unsigned m=requested;uint64_t now=0;tail={};
+  for(unsigned i=0;i<frames;++i){uint64_t p=g.render+(m-1)*g.generate;if(g.held)p=std::max(p,g.refresh*m);now+=p;
+   m=a.update(p,g.refresh,requested,now/1000000);assert(m>=2&&m<=requested);if(i>=frames-tailFrames)++tail[m];}
+  return m;};
+ const uint64_t hz60=16666666,hz144=6944444,hz240=4166666;std::array<unsigned,7> tail{};
+ // GPU-bound iGPU (measured shape: generating costs about a real frame): every
+ // step shows about the same output, so it sheds to 2x for the least latency.
+ simulate({33000000,34000000,hz60,false},6,400,tail,200);assert(tail[2]>=170);
+ // Fast GPU on 60 Hz: 2x already fills the refresh; more only lowers real fps.
+ simulate({10000000,500000,hz60,true},6,400,tail,200);assert(tail[2]>=170);
+ // Fast GPU on 240 Hz: 6x is needed to fill it and stays the main choice.
+ simulate({20000000,1000000,hz240,true},6,600,tail,300);assert(tail[6]>=240);
+ // In between (144 Hz, 40 fps, cheap generation): 5x is the smallest step that fills.
+ // Lower steps are re-probed (Settle+Skip frames each) once their record is stale.
+ simulate({25000000,2000000,hz144,true},6,600,tail,300);assert(tail[5]>=240&&!tail[6]);
+ // Measured Radeon 860M shape (V-Sync off): real periods are not linear in the
+ // count; 3x (70 ms) and 2x beat 4x-6x (~210-230 ms). Steps are compared globally.
+ {const uint64_t measured[7]={0,0,50000000,70000000,211000000,227000000,215000000};
+  AdaptiveMultiplier a;unsigned m=6;uint64_t now=0;std::array<unsigned,7> last{};
+  for(unsigned i=0;i<600;++i){now+=measured[m];m=a.update(measured[m],hz60,6,now/1000000);if(i>=300)++last[m];}
+  assert(last[2]>=270);}
+ // Never above the request, 2x requests and unknown refresh pass through, and a
+ // short session (the host test) keeps the request until it has measured.
+ simulate({33000000,34000000,hz60,false},3,200,tail,100);assert(tail[2]+tail[3]==100);
+ {AdaptiveMultiplier a;assert(a.update(8000000,hz60,2,0)==2&&!a.current());assert(a.update(8000000,0,6,0)==6&&!a.current());
+  for(unsigned i=0;i<AdaptiveMultiplier::Skip+AdaptiveMultiplier::Settle-1;++i)assert(a.update(200000000,hz60,6,i*200)==6);
+  // Out-of-range samples are ignored; a lower request clamps at once.
+  assert(a.update(900000000,hz60,6,3000)==6);assert(a.update(200000000,hz60,4,3200)==4);}
 }

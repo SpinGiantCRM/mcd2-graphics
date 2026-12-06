@@ -235,5 +235,58 @@
   "inWorldCountChangeNeededSecondRestart": true,
   "exitCodeHex": "00000000",
   "linuxRequalificationRequired": true
+ },
+ "followUpAdaptive20261206": {
+  "kind": "local test builds swapped into native.4 install, restored afterwards; not a CI artifact",
+  "buildRecipe": "experiments/providers/build_mfg_game_bridge.py with llvm-mingw 20260922 (clang-cl/lld-link by name), pinned NGX headers",
+  "traceBuildSHA256": "bc7575277cb8791c7f9cbfae3f44827dcdba7f7d597860f025686ac2fbe074a3",
+  "cleanBuildSHA256": "1a9e4c51bfc7590112e8292c7f60b3152b7cb6e24ff66a5336fa4da6a1f1ccc7",
+  "setup": "Radeon 860M, 1920x1200 at 60 Hz, V-Sync off (sync 0 with tearing), FSR 70%, 6x requested",
+  "baselineNative4": {
+   "realFps": "9.3-10.2 steady",
+   "generatedPerReal": "~5",
+   "fgOffRealFps": "~30"
+  },
+  "liftRefreshCapExperiment": {
+   "result": "FAIL_NOT_SHIPPED",
+   "realPeriodMs": "sawtooth ~100 -> 250",
+   "realFps": "4-7",
+   "bridgeCallsMs": {
+    "prepare": 1.0,
+    "present": 0.1
+   },
+   "antiLag2Off": "no change",
+   "softwareHistoryReset": "one good run (12-15 fps), did not reproduce",
+   "wrappedFrameIndex": "no change"
+  },
+  "adaptiveUnderCap": {
+   "result": "PASS_LOCAL",
+   "settled": "4x of 6x",
+   "realFps": 13.8,
+   "shownFps": "~55",
+   "realPeriodMsByCount": {
+    "2": 58,
+    "3": 64,
+    "4": 72,
+    "5": 88,
+    "6": 106
+   },
+   "stableMinutes": 2,
+   "faults": 0
+  },
+  "keyboardAdaptive4x": {
+   "m60ms": "1/20 dropped",
+   "m120ms": "3/20 dropped",
+   "esc100ms": "1/6 dropped"
+  },
+  "hostSuite": "PASS software 2x-6x fast and slow; ABI and allocation PASS",
+  "exitCodeHex": "00000000",
+  "notRun": [
+   "CI build",
+   "in-game menu/diagnostics text (UI pak and overlay add-on not rebuilt)",
+   "Linux/Proton",
+   "NVIDIA",
+   "visual review of count changes"
+  ]
  }
 }

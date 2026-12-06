@@ -12,7 +12,7 @@ struct MCD2MfgStateV1 {
  uint64_t softwareGenerated,nativeGenerated,softwarePresented,nativePresented,realPresented;
 };
 struct MCD2MfgTimingV1 {
- uint32_t size,status,refreshMilliHz,phaseSync; // status: 0 unarmed, 1 paced, 2 refresh limiter, 3 unknown output, 4 failed, 5 missed cadence admission
+ uint32_t size,status,refreshMilliHz,phaseSync; // status: 0 unarmed, 1 paced, 2 refresh limiter, 3 unknown output, 4 failed, 5 missed cadence admission, 6 adaptive (fewer software phases than requested; see AdaptiveMultiplier)
  uint64_t observedRealPeriodNs,scheduledRealPeriodNs,lastActualPresentNs,acceptedRealFrames,completedRealFrames;
 };
 static_assert(sizeof(MCD2MfgTimingV1)==56);

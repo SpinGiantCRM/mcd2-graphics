@@ -144,6 +144,28 @@ path and the menu still says restart required. Wine/Proton keeps the live switch
 | FG count changed from the in-world menu | Observation | The next start still used the previous owner (2x presenter, nothing generated at 6x). A second restart picked up MFG. Changes made at the main menu applied after one restart. |
 | Exits | PASS | Held-handle exit `0x00000000`; no crash reports this round. |
 
+## Follow-up: MFG refresh cap and adaptive FSR count (6 December 2026, local test builds)
+
+Source-only so far: these were local builds of the MFG bridge (CI recipe via
+`build_mfg_game_bridge.py`, llvm-mingw 20260922 clang-cl/lld-link, pinned NGX headers) swapped
+into the native.4 install, then restored. They are not a CI artifact or a qualified package.
+The in-game runs used a trace build (`MCD2_MFG_TRACE`, `bc757527…`). The matching clean build is
+`1a9e4c51…`. Radeon 860M, 1920x1200 at 60 Hz, V-Sync off (the game presents sync 0 with
+tearing), FSR 70%, 6x requested (FSR 5).
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Is 10 real fps at 6x a cap or the GPU cost? | Both; the cap binds | native.4 (capped): steady 9.3–10.2 real fps, ~5 generated per real frame (overlay SR/generated counters over 20 s). FG Off: ~30 real fps. |
+| Lift the refresh cap with V-Sync off (experiment) | **FAIL, not shipped** | Real period ran away in a sawtooth, ~100 → 250 ms (4–7 real fps), at every count. The bridge's own calls took ~1 ms prepare and 0.1 ms Present. Anti-Lag 2 off did not change it. A forced software-history reset seemed to help once (12–15 fps) but did not reproduce. Wrapping `DLSSG.FrameIndex` did not help. |
+| Adaptive FSR count under the cap | PASS (local build) | Settled on 4x with 6x requested: 13.8 real fps, ~55 shown fps. Measured shapes: 2x 58 ms, 3x 64 ms, 4x 72 ms, 5x 88 ms, 6x 106 ms per real frame. Stable for over 2 minutes with periodic re-probes, no faults. |
+| Keyboard at adaptive 4x | Improved for short taps | M 60 ms: 1/20 dropped (6/20 and 5/20 at 6x). M 120 ms: 3/20. Esc 100 ms: 1/6. |
+| GPU host suite, software 2x–6x, fast and slow cadence | PASS (10/10) | Clean local build; ABI and allocation tests PASS. |
+| Exit | PASS | Held-handle exit `0x00000000`; no crash reporter. |
+
+Not run: a CI build of this source, the menu/diagnostics text in game (the UI pak and overlay
+add-on were not rebuilt locally), Linux/Proton, NVIDIA (adaptive is FSR-only), and a visual review
+of count changes during play.
+
 ## Other observations
 
 - The overlay label alternates "FSR – Active" / "Waiting / suspended" while SR evaluations keep

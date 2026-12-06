@@ -120,6 +120,8 @@ struct Session {
  bool working{},workerStop{},historyValid{},rawPresented{},latencyReady{},applicationWaitable{},applicationHandleIssued{};
  UINT applicationFlags{},requestedLatency{};unsigned timingFault{};HRESULT workerResult=S_OK;
  uint64_t refreshNs{},lastPresentation{},arrival{},lastOwnedNs{},jobEpoch{},jobAccepted{},jobCompleted{},latencyWaits{},latencyTimeouts{};
+ // Adaptive software count: the real period between consecutive prepared frames.
+ AdaptiveMultiplier adaptive;uint64_t lastArrival{};
  RealCadence cadence,jobCadence;PhaseSchedule schedule;UINT jobSync{};uint64_t jobArrival{},blockedNs{};Completion jobTicket{};Identity jobIdentity{};RealPair jobPair{};Plan jobPlan{};GameTransaction jobTransaction;
  UINT jobFlags{};unsigned jobPresentCount{};std::array<uint64_t,6> jobTimes{};
  ID3D12Resource* history{},*composed{};
@@ -133,7 +135,7 @@ struct Session {
  mcd2::providers::FgOutputContract output{};MCD2FgDiagnosticBindingV1 binding{};
  Identity identity{};RealPair pair{};Plan plan{};GameTransaction transaction;
  MCD2MfgStateV1 state{sizeof(MCD2MfgStateV1)};
- void invalidate(){cadence.reset();pending=false;historyLost=true;warmup=0;previous=0;++epoch;transaction.invalidate();auto restart=state.restartRequired;state={sizeof(state)};state.restartRequired=restart;state.identity=binding.identity;state.epoch=epoch;}
+ void invalidate(){cadence.reset();lastArrival=0;pending=false;historyLost=true;warmup=0;previous=0;++epoch;transaction.invalidate();auto restart=state.restartRequired;state={sizeof(state)};state.restartRequired=restart;state.identity=binding.identity;state.epoch=epoch;}
  void inputs(){drop(depth);drop(motion);drop(scene);engine=UINT64_MAX;}
  bool wait(uint64_t value){auto done=fence->GetCompletedValue();if(done==UINT64_MAX)return false;if(done>=value)return true;
   if(FAILED(fence->SetEventOnCompletion(value,event))||WaitForSingleObject(event,2000)!=WAIT_OBJECT_0)return false;
@@ -370,7 +372,7 @@ HRESULT present(UINT sync,UINT flags,const DXGI_PRESENT_PARAMETERS* parameters){
  if(s.pending&&GetTickCount64()-s.state.observedAtMs>1500)s.invalidate();
  bool generated=s.pending&&s.identity==Identity{s.binding.identity.session,s.binding.identity.revision,s.binding.identity.checksum,s.binding.identity.world,s.epoch};
  auto actualRefresh=outputRefresh(s);if(actualRefresh!=s.refreshNs){s.cadence.reset();s.lastPresentation=0;}updateRefresh(s,actualRefresh);
- const auto preview=s.cadence.schedule(nowNs(),s.lastPresentation,s.multiplier,s.refreshNs,sync,(flags&DXGI_PRESENT_ALLOW_TEARING)!=0,s.arrival&&nowNs()>s.arrival?std::min<uint64_t>(nowNs()-s.arrival,250000000):0);
+ const auto preview=s.cadence.schedule(nowNs(),s.lastPresentation,s.plan.multiplier>=2?s.plan.multiplier:s.multiplier,s.refreshNs,sync,(flags&DXGI_PRESENT_ALLOW_TEARING)!=0,s.arrival&&nowNs()>s.arrival?std::min<uint64_t>(nowNs()-s.arrival,250000000):0);
  s.timingFault=!s.refreshNs?314u:s.cadence.period()&&!preview?315u:0u;
  if(!generated||!preview)s.schedule=preview;
  generated=generated&&bool(preview)&&!(flags&DXGI_PRESENT_DO_NOT_WAIT);
@@ -606,8 +608,25 @@ extern "C" int mcd2_afg_present_v2(void* queue,uint64_t frame,uint32_t wanted){s
  auto& r=runtime();auto plan=make_allocation_plan(s->dlssGenerated,s->fsrGenerated,{r.softwareReady?r.softwareMax+1:0,r.nativeReady?r.nativeMax+1:0,r.nativeReady},s->order);if(!plan||plan->multiplier!=s->multiplier)return fail(*s,-43);s->plan=*plan;
  if(s->previous&&frame!=s->previous+1)s->invalidate();s->identity.epoch=s->epoch;
  if(s->guides.camera.reset){s->invalidate();s->identity.epoch=s->epoch;}
+ // The real period this multiplier delivered (see AdaptiveMultiplier).
+ const uint64_t realPeriod=s->lastArrival&&arrival>s->lastArrival?arrival-s->lastArrival:0;s->lastArrival=arrival;
  s->cadence.observe(arrival,s->lastOwnedNs);s->pair={s->epoch,s->previous,frame};s->state.previousReal=s->previous;s->state.currentReal=frame;s->state.epoch=s->epoch;s->state.identity=s->binding.identity;s->state.observedAtMs=GetTickCount64();++s->ordinal;
  if(!features(*s)||!s->begin())return fail(*s,-44);
+ // Features and outputs exist for the full request. A software-only plan shows
+ // the multiplier that measurably helps (see AdaptiveMultiplier), within [2,
+ // request]. DLSS phases keep their fixed native grid until that is qualified
+ // on NVIDIA.
+ if(!s->dlssGenerated){
+  auto effective=s->adaptive.update(realPeriod,s->refreshNs,s->multiplier,GetTickCount64());
+  if(effective!=s->plan.multiplier){auto reduced=make_allocation_plan(0,effective-1,{r.softwareReady?r.softwareMax+1:0,r.nativeReady?r.nativeMax+1:0,r.nativeReady},0);if(!reduced)return fail(*s,-43);s->plan=*reduced;}
+ }else s->adaptive.reset();
+#ifdef MCD2_MFG_TRACE
+ // Local diagnostic builds only (never set by CI): once a second, real and
+ // generated presents and the adaptive state to %TEMP%\mcd2-mfg-trace.log.
+ {static uint64_t lastMs,lastReal,lastGen;auto ms=GetTickCount64();if(ms-lastMs>=1000){wchar_t path[MAX_PATH]{};GetTempPathW(MAX_PATH,path);
+  if(FILE* f=_wfopen((std::wstring(path)+L"mcd2-mfg-trace.log").c_str(),L"a")){std::fprintf(f,"ms=%llu real/s=%.1f gen/s=%.1f req=%u eff=%u real=%.1f p2=%.1f p3=%.1f p4=%.1f p5=%.1f p6=%.1f period=%.1f refresh=%.2f limited=%d fault=%u timing=%u\n",(unsigned long long)ms,lastMs?(s->allReal-lastReal)*1000.0/(ms-lastMs):0.0,lastMs?(s->allGenerated-lastGen)*1000.0/(ms-lastMs):0.0,s->multiplier,s->plan.multiplier,realPeriod/1e6,s->adaptive.period(2)/1e6,s->adaptive.period(3)/1e6,s->adaptive.period(4)/1e6,s->adaptive.period(5)/1e6,s->adaptive.period(6)/1e6,s->cadence.period()/1e6,s->refreshNs/1e6,int(s->schedule.limited),s->fault,s->timingFault);std::fclose(f);}
+  lastMs=ms;lastReal=s->allReal;lastGen=s->allGenerated;}}
+#endif
  if(s->converted.depth)s->converted.record(s->device,s->command,s->depth,s->motion,s->guides.camera.width,s->guides.camera.height);
  auto* bb=s->buffers[s->logicalIndex];transition(s->command,bb,D3D12_RESOURCE_STATE_PRESENT,Read);
  bool publish=s->warmup>=2&&s->previous&&s->transaction.begin(s->identity,s->pair,s->plan);
@@ -633,7 +652,8 @@ extern "C" int mcd2_afg_present_v2(void* queue,uint64_t frame,uint32_t wanted){s
 extern "C" int mcd2_afg_diagnostic_bind_v1(const MCD2FgDiagnosticBindingV1* binding){if(!binding||binding->size!=sizeof(*binding)||binding->reserved)return -1;std::lock_guard lock(gate());if(!current())return -2;current()->binding=*binding;stateIdentity(*current());return 0;}
 extern "C" int mcd2_mfg_state_v1(MCD2MfgStateV1* out){if(!out||out->size!=sizeof(*out))return -1;std::lock_guard lock(gate());auto* s=current();if(!s)return -2;*out=s->state;out->ready=s->hasFeatures?1u:0u;out->fault=s->fault?s->fault:s->timingFault;out->strategy=s->strategy;out->multiplier=s->multiplier;if(GetTickCount64()-out->observedAtMs>1500)out->active=0;return 0;}
 extern "C" int mcd2_mfg_timing_v1(MCD2MfgTimingV1* out){if(!out||out->size!=sizeof(*out))return -1;std::lock_guard lock(gate());auto* s=current();if(!s)return -2;
- *out={sizeof(*out),s->nativeRoute?0u:FAILED(s->workerResult)?4u:!s->refreshNs?3u:s->timingFault==315?5u:!s->schedule?0u:s->schedule.limited?2u:1u,s->refreshNs?uint32_t(1000000000000ull/s->refreshNs):0u,s->schedule.sync,s->cadence.period(),s->schedule.step*s->schedule.count,s->lastPresentation,s->jobAccepted,s->jobCompleted};return 0;}
+ const bool adapted=!s->dlssGenerated&&s->schedule&&s->schedule.count<s->multiplier;
+ *out={sizeof(*out),s->nativeRoute?0u:FAILED(s->workerResult)?4u:!s->refreshNs?3u:s->timingFault==315?5u:!s->schedule?0u:adapted?6u:s->schedule.limited?2u:1u,s->refreshNs?uint32_t(1000000000000ull/s->refreshNs):0u,s->schedule.sync,s->cadence.period(),s->schedule.step*s->schedule.count,s->lastPresentation,s->jobAccepted,s->jobCompleted};return 0;}
 extern "C" int mcd2_afg_diagnostics_v2(MCD2FgDiagnosticsV2* out){if(!out||out->size!=sizeof(*out))return -1;MCD2MfgStateV1 state{sizeof(state)};auto result=mcd2_mfg_state_v1(&state);if(result)return result;*out={sizeof(*out),state.strategy==2?1u:2u,state.active,state.fault,0,state.identity.session,state.identity.revision,state.identity.checksum,state.identity.world,0,state.observedAtMs,state.realPresented,state.softwarePresented+state.nativePresented};return 0;}
 extern "C" int mcd2_afg_state_v1(MCD2AmdFgStateV1* out){if(!out||out->size!=sizeof(*out))return -1;std::lock_guard lock(gate());auto* s=current();if(!s)return -2;*out={sizeof(*out),s->hasFeatures?1u:0u,s->state.active,s->fault,0,0,s->state.currentReal,s->ordinal,s->prepared,s->images,s->allReal,s->allGenerated};if(GetTickCount64()-s->state.observedAtMs>1500)out->active=0;return 0;}
 extern "C" int mcd2_afg_retire_v1(void* fence,uint64_t value){std::lock_guard lock(gate());auto* s=current();if(!s)return 0;if(s->closing)return MCD2_AFG_BUSY_V2;SessionLease lease(*s);

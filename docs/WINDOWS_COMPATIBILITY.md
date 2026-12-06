@@ -1406,6 +1406,31 @@ required". Wine/Proton keeps the qualified live switch (`liveRouteSwitch`).
 `tests/test_mfg_windows_route.py` pins them. Verified on native.4 (run 47528350220): the same 6x → 2x
 steps and engine resize no longer crash. Linux must re-run the live-switch checks.
 
+### MFG refresh limiter and adaptive FSR count (6 December 2026)
+
+The refresh limiter in `RealCadence::schedule` (a real frame takes at least
+refresh × multiplier) stays on with V-Sync off and tearing. A local build that
+lifted it then spread phases over an unclamped measured period. On Windows /
+Radeon 860M at 60 Hz the real period then ran away in a sawtooth from about
+100 ms to the 250 ms admission limit (4–7 real fps, sometimes 15), whereas the
+limiter held a steady 10 real fps at 6x (native.4: 9.3–10.2 real fps, about
+5 generated per real frame). Keep the limiter unless a replacement shows a
+stable real cadence on a GPU-bound Windows / AMD device.
+
+Instead, an FSR-only plan uses `AdaptiveMultiplier`
+(`experiments/providers/mfg_game_timeline.hpp`). It records the real period
+of each count it runs and shows the smallest count within 10% of the best
+recorded shown rate, probing stale lower counts so the choice follows the
+scene. Features and outputs are still created for the full request, and
+each batch uses its own reduced `make_allocation_plan`. Plans with DLSS phases
+keep the fixed count, because changing the native grid per frame is not
+qualified on NVIDIA. With 6x requested, the same 860M settled on 4x: 13.8
+real fps and about 55 shown fps, against 10 real fps and about 57 shown fps
+at 6x. Timing status 6 reports a reduced count. `tests/mfg_game_timeline_test.cpp`
+simulates GPU-bound, refresh-bound and measured shapes, and
+`tests/mfg_game_bridge_host.cpp` checks that short sessions keep the request
+and that presented counters follow each batch's effective plan.
+
 ### AMD FG retirement and host-recording leases
 
 A host command list that recorded the scene copy keeps a lease until the
