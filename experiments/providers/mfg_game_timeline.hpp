@@ -73,7 +73,7 @@ public:
   if(periodNs>=2000000&&periodNs<=500000000&&++frames_>Skip){s.period=s.samples?(s.period*3+periodNs)/4:periodNs;++s.samples;s.measuredAt=nowMs;}
   if(s.samples<Settle)return current_;
   auto fresh=[&](unsigned m){return stat_[m].samples>=Settle&&nowMs-stat_[m].measuredAt<Retry;};
-  const auto shown=output(s,current_),refreshRate=1000000000000ull/refresh;
+  const std::uint64_t shown=output(s,current_),refreshRate=std::uint64_t(1000000000000ull/refresh);
   // Best recorded shown rate, capped at the refresh (more cannot be seen).
   std::uint64_t best=0;for(unsigned m=2;m<=requested;++m)if(stat_[m].samples>=Settle)best=std::max(best,std::min(output(stat_[m],m),refreshRate));
   unsigned next=current_;
