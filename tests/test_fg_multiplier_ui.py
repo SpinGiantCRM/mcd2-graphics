@@ -12,7 +12,7 @@ class MultiplierUI(unittest.TestCase):
 using System;
 using System.Collections.Generic;
 class Authority {public int W5=77;}
-class Menu {public Authority? Authority=new();public int D=1,F,Order;public int Value(int word)=>word==20?(D>0?0:1):word==22?D+F+1:0;public int FrameOrder()=>Order;public bool SelectFgOrder(int code){Order=code;return true;}public int DlssGenerated()=>D;public int FsrGenerated()=>F;public bool SelectFgAllocation(int d,int f){D=d;F=f;Order=0;return true;}}
+class Menu {public Authority? Authority=new();public int D=1,F,Order;public int Value(int word)=>word==20?(D>0?0:1):word==22?D+F+1:0;public int FrameOrder()=>Order;public bool SelectFgOrder(int code){Order=code;return true;}public bool Fixed;public bool FixedFsrCount()=>Fixed;public bool SelectFixedFsrCount(bool value){Fixed=value;return true;}public int DlssGenerated()=>D;public int FsrGenerated()=>F;public bool SelectFgAllocation(int d,int f){D=d;F=f;Order=0;return true;}}
 class State {public int SessionId=4242,Available=1,AvailableProviders=3,SoftwareMultiplierMask=124,MaximumGeneratedFrames=5,MfgNativeGeneratedMax=5,StartupOwner=4;}
 class Display {public int SchemaVersion=1,SessionId=77,RenderingVendorId=0x10de;}
 class Actor {
