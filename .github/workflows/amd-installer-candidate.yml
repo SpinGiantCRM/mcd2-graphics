@@ -16,6 +16,11 @@ on:
       - 'qualification/providers/windows-candidate-*.json'
       - 'qualification/providers/linux-dev25/dependencies-*.lock.json'
       - 'qualification/providers/windows-dev25/dependencies-*.lock.json'
+      - 'qualification/providers/steam-26808837/dependencies-*.lock.json'
+      - 'qualification/providers/dev4-upgrade-files.json'
+      - 'qualification/providers/dev5*-upgrade-files.json'
+      - 'qualification/providers/framework-downloads.json'
+      - 'qualification/fg-release/dependencies/framework/**'
   workflow_dispatch:
     inputs:
       qualification_receipt:
@@ -105,6 +110,8 @@ jobs:
           python tools/build_vortex_package.py --payload dist/amd/inputs/payload --manifest dist/amd/inputs/manifest.json --dependency-lock dist/amd/win-x64-dependencies.lock.json --output dist/amd/vortex/MCD2-Graphics-Vortex.zip
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tools/build_vortex_companion.py --output dist/amd/vortex/MCD2-Graphics-Companion.zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/build_vortex_companion.py --payload-package dist/amd/vortex/MCD2-Graphics-Vortex.zip --output dist/amd/vortex/MCD2-Graphics-Vortex-Extension.zip
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Upload development installers and provenance (not a release)
         if: steps.candidate.outputs.ready == 'true'

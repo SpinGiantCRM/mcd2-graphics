@@ -1,0 +1,392 @@
+{
+ "schema": "windows-amd-26808837-qualification-v1",
+ "dateLocal": "2026-12-05",
+ "candidate": "0.5.0-integration.dev.5-install.1",
+ "decision": "PASS_WITH_KNOWN_ISSUES_AFTER_NATIVE1",
+ "installerRun": {
+  "run": 47069980176,
+  "artifact": 15700813093,
+  "headSha": "52d1a6b",
+  "installerSHA256": "ff032da7069d2f2ba3c0b8901d466a646ee3acdb3bdcc45b29dcd85b2beb2aa7",
+  "contractSHA256": "72cace5988381007481c0bfc990c833831dacaa9c87d112ffa6a92b0ba88e8a2",
+  "manifestSHA256": "a690392ffb09d99e7cac8909a04d2d260eb48e92353c29b107b5bc4ef91f347b",
+  "dependencyLockSHA256": "11748c3684b4e51aea08ee07e9e5cd1c0a557e00723e9176f50d05cbb102b570"
+ },
+ "nativePayload": {
+  "run": 47061639851,
+  "artifact": 15697164382,
+  "sourceCommit": "4ab8e30a9dc089fb9afef1d727a5a3714ced8cd5",
+  "archiveSHA256": "68ddb7260dcb97f384121fd9e4bec7cf008ba332d8965411cc22c850bb7211d8"
+ },
+ "framework": {
+  "file": "experimental-reshade/ReShade64.dll",
+  "sha256": "94f2543fd86d052b802e695bf7e3f336b81efacd84ef2971b2e1bedff45d3541"
+ },
+ "requirements": {
+  "BlueprintLoader": {
+   "version": "2.8",
+   "archiveSHA256": "5531f449e54d898a5a10a767dcbfa22b0c19e883fdb43aa9ff60133aa068fd12"
+  },
+  "MfgSoftwareRuntime": {
+   "version": "4.9.0",
+   "archiveSHA256": "6ff1ff8fab240557cbee48a7ae67e08264d42b435b3b0bd24bcdea9903ade9f7"
+  }
+ },
+ "game": {
+  "steamBuild": 26808837,
+  "version": "1.2.2.0",
+  "shippingSHA256": "87ca655a077bd8ad4b9fdcaf0175520fba4b49357124fead7e82ec208e4b0680"
+ },
+ "machine": {
+  "os": "Windows 11 10.0.26200",
+  "gpu": "AMD Radeon 860M",
+  "driver": "32.0.32029.2010",
+  "output": "1920x1200 SDR Windowed Full Screen"
+ },
+ "input": "Synthesized Win32 mouse/keyboard and UI Automation; no physical input claim",
+ "install": {
+  "route": "standalone upgrade over 0.4.0-amd.dev.25",
+  "result": "PASS",
+  "ownedFilesVerified": 20,
+  "ownedFilesMismatched": 0,
+  "multiFileDialogNote": "Importing three absolute paths in one dialog entry imported only the first; one file per import worked"
+ },
+ "checks": {
+  "startup": "PASS",
+  "modsPageAndAdvancedTabs": "PASS",
+  "videoRows": "PASS",
+  "fsrSr": {
+   "result": "PASS_BOUNDED",
+   "version": "3.1.5",
+   "renderScalePercent": 70,
+   "samples": [
+    [
+     1470,
+     "19:42:21"
+    ],
+    [
+     2584,
+     "19:42:59"
+    ]
+   ]
+  },
+  "antiLag2": {
+   "result": "PASS_BOUNDED",
+   "amdFramesSample": 4233
+  },
+  "native": {
+   "result": "PASS_BOUNDED",
+   "srEvaluations": 0
+  },
+  "nativeToFsr": {
+   "result": "PASS",
+   "samples": [
+    294,
+    1010
+   ]
+  },
+  "fgOffRecovery": "PASS",
+  "focusLoss": {
+   "result": "PASS_BOUNDED",
+   "pairs": 4,
+   "blackLinesObserved": false,
+   "crashObserved": false
+  },
+  "fsrFg2xSdr": {
+   "result": "FAIL",
+   "runtimePhase": 2,
+   "fgOutcomes": 894,
+   "prepared": 0,
+   "images": 0,
+   "generatedPresents": 0,
+   "cause": "No admitted SDR tone-map draw on 1.2.2.0; sampled backbuffer draws were UI only",
+   "captureSwitchRestoredSHA256": "492c4233a4803fe3bcf1b472727ec142ec1d242669030bb7d95b735c22398ca0"
+  },
+  "fsrMfg": "NOT_RUN_BLOCKED_BY_SDR_ADMISSION",
+  "frameOrder": "NOT_RUN",
+  "saveAndQuitToDesktop": [
+   {
+    "exitCodeHex": "00000000",
+    "secondsAfterConfirm": 9.9,
+    "heldProcessHandle": true
+   },
+   {
+    "exitCodeHex": "00000000",
+    "secondsAfterConfirm": 9.7,
+    "heldProcessHandle": true
+   }
+  ],
+  "newCrashReports": 0,
+  "preferencesRestored": true,
+  "notRun": [
+   "resize",
+   "HDR switching",
+   "travel",
+   "long session",
+   "upgrade over dev.4",
+   "Game Pass",
+   "NVIDIA features"
+  ]
+ },
+ "playerOrAccountSavesTouched": false,
+ "followUp": {
+  "candidate": "0.5.0-integration.dev.5-native.1-install.1",
+  "nativeRun": 47508093088,
+  "nativeArtifact": 15927986560,
+  "frameworkSHA256": "82c97a3519aa2f89794ff441a0814f677b1cb76e1bbe43bc3bd5afeaeb614784",
+  "installerRuns": [
+   47509401979,
+   47509570657
+  ],
+  "sdrToneMapShaders": {
+   "sharpeningOff": "e4e617d7",
+   "sharpeningOn": "cc83726a",
+   "followingUi": "90a70e52",
+   "bytecodeSignaturesCompared": false
+  },
+  "fsrFg2xSdr": {
+   "result": "PASS_BOUNDED",
+   "providerFrames": 1272,
+   "prepared": 1272,
+   "images": 1272,
+   "generatedPresents": 1271,
+   "errors": 0,
+   "faults": 0
+  },
+  "fsrMfg3x": {
+   "result": "FAIL_ON_RADEON",
+   "adapterSupport": 6,
+   "deviceBinding": -1,
+   "runtimePhase": 6,
+   "menuOffersUnsupportedCounts": true
+  },
+  "liveSwitch2xTo3x": {
+   "stuckRetirementLogLines": 23541,
+   "exitCodeHex": "00000000"
+  },
+  "yieldedLeaseRemoval": "FIXED_AND_PASS",
+  "frameworkUpgradeFromDev5": "FIXED_AND_PASS",
+  "vortex": {
+   "oneClickInstall": "PASS",
+   "directDownloadVerified": "DLSSRuntime",
+   "existingDownloadReused": true,
+   "hardlinkedFiles": 20,
+   "removalRestoresStartupAndProxy": true,
+   "notLive": [
+    "clean machine Nexus/browser routes",
+    "profile switch",
+    "interrupted deployment",
+    "Vortex to standalone"
+   ]
+  },
+  "renodxActiveInSdrAfterReShadeRewrite": "OPEN",
+  "linuxRequalificationRequired": true
+ },
+ "followUpNative4": {
+  "candidate": "0.5.0-integration.dev.5-native.4-install.1",
+  "nativeRun": 47528350220,
+  "nativeArtifact": 15936576532,
+  "nativeArchiveSHA256": "d16094e3f9f7c54528ea9b410e167396ebeee8a375eee9ee938fdd288c791c73",
+  "sourceCommit": "10a35985c60f08a795191fda55fa4e0ff7977229",
+  "installerRun": 47529093579,
+  "frameworkSHA256": "5a37435b11c1bd6b765a1ae98a3134f1e95bb71a9a837b527b68fa62744c9df9",
+  "vortexUpdateNative3ToNative4": "PASS_ONE_CLICK_NO_PROMPTS",
+  "deployedMfgBridgeSHA256": "a862c3e12bed80cc3783853ef6ae0be075b45ecf933f46f877fbe168789541a6",
+  "liveMfgTo2xCrash": {
+   "native3": "GPU_CRASH_0x887a002b_AFTER_ENGINE_RESIZE",
+   "native4": "PASS",
+   "steps": "6x->5x->4x->3x->2x at main menu, 15 s apart, plus 2x->3x->2x and in-world 3x->Off",
+   "engineResizeObserved": "1920x1200->1904x1184->1920x1200",
+   "crashReports": 0
+  },
+  "keyboardInputInMfg": {
+   "result": "RESOLVED_NOT_A_DEFECT",
+   "sequence": "12 keys (M x6, I, Esc x3, I, Esc), 5 s apart, in world",
+   "fsrFg2xOwner2": "12/12",
+   "mfg3xLive": "about 8/12, intermittent drops",
+   "mfg6xFreshStart": "dead after about 5 keys; a mouse click restores it",
+   "focusAndForeground": "game window",
+   "attributed": true,
+   "rootCause": "Game-side input sampling plus harness tap lengths, not the mod. Keys are sampled on rendered frames, and MFG output is paced to the display refresh, so rendered frames are limited to refresh/total (60 Hz panel: 6x = 10 rendered fps). A tap whose press and release fall inside one rendered frame is missed. Esc/Back fires only on a short tap (about 0.2 s, measured in rendered frames), so longer holds never trigger it at any FG setting; this looked like Esc being stuck.",
+   "retest6xFreshStart20261206": {
+    "mKey60ms": "6/20 and 5/20 dropped",
+    "mKey120ms": "0/20 dropped",
+    "mKey250ms": "0/20 dropped",
+    "iKey300ms": "0/4 dropped",
+    "escTap100ms": "0/6 dropped",
+    "escHold150ms": "2/6 dropped",
+    "escHold300ms": "4/4 dropped",
+    "twelveKeySequence60ms": "11/12",
+    "guiThreadFocusActiveCapture": "game window throughout",
+    "escAsyncKeyStateWhileDropped": "released",
+    "displayRefreshHz": 60,
+    "exitCodeHex": "00000000"
+   },
+   "change": "FG count help text now states the refresh/total limit on rendered frames",
+   "controlFgOff20261206": {
+    "mKey60ms": "3/20 dropped",
+    "escHold300ms": "4/4 dropped",
+    "escTap100ms": "0/4 dropped",
+    "exitCodeHex": "00000000"
+   },
+   "harnessNote": "Use 100-120 ms taps for scripted keyboard checks; 60 ms taps and 300 ms+ Esc holds fail without FG too."
+  },
+  "mfg6xGeneration": "cadence-limited on Radeon 860M; generated/real varied 1.1-4.4 between sessions",
+  "inWorldCountChangeNeededSecondRestart": true,
+  "exitCodeHex": "00000000",
+  "linuxRequalificationRequired": true
+ },
+ "followUpAdaptive20261206": {
+  "kind": "local test builds swapped into native.4 install, restored afterwards; not a CI artifact",
+  "buildRecipe": "experiments/providers/build_mfg_game_bridge.py with llvm-mingw 20260922 (clang-cl/lld-link by name), pinned NGX headers",
+  "traceBuildSHA256": "bc7575277cb8791c7f9cbfae3f44827dcdba7f7d597860f025686ac2fbe074a3",
+  "cleanBuildSHA256": "1a9e4c51bfc7590112e8292c7f60b3152b7cb6e24ff66a5336fa4da6a1f1ccc7",
+  "setup": "Radeon 860M, 1920x1200 at 60 Hz, V-Sync off (sync 0 with tearing), FSR 70%, 6x requested",
+  "baselineNative4": {
+   "realFps": "9.3-10.2 steady",
+   "generatedPerReal": "~5",
+   "fgOffRealFps": "~30"
+  },
+  "liftRefreshCapExperiment": {
+   "result": "FAIL_NOT_SHIPPED",
+   "realPeriodMs": "sawtooth ~100 -> 250",
+   "realFps": "4-7",
+   "bridgeCallsMs": {
+    "prepare": 1.0,
+    "present": 0.1
+   },
+   "antiLag2Off": "no change",
+   "softwareHistoryReset": "one good run (12-15 fps), did not reproduce",
+   "wrappedFrameIndex": "no change"
+  },
+  "adaptiveUnderCap": {
+   "result": "PASS_LOCAL",
+   "settled": "4x of 6x",
+   "realFps": 13.8,
+   "shownFps": "~55",
+   "realPeriodMsByCount": {
+    "2": 58,
+    "3": 64,
+    "4": 72,
+    "5": 88,
+    "6": 106
+   },
+   "stableMinutes": 2,
+   "faults": 0
+  },
+  "keyboardAdaptive4x": {
+   "m60ms": "1/20 dropped",
+   "m120ms": "3/20 dropped",
+   "esc100ms": "1/6 dropped"
+  },
+  "hostSuite": "PASS software 2x-6x fast and slow; ABI and allocation PASS",
+  "exitCodeHex": "00000000",
+  "notRun": [
+   "CI build",
+   "in-game menu/diagnostics text (UI pak and overlay add-on not rebuilt)",
+   "Linux/Proton",
+   "NVIDIA",
+   "visual review of count changes"
+  ]
+ },
+ "followUpNative5": {
+  "package": "0.5.0-integration.dev.5-native.5-install.1",
+  "installersRun": 47639026973,
+  "nativeRun": 47638452587,
+  "nativeArchiveSHA256": "cbda06cf103e2a4490904d1336597cde9f7899c7c99e2a0d22767a392f6cf3ea",
+  "sourceCommit": "fb30883",
+  "uiBuild": "Windows, NeoRune 1.0.0 (NuGet, tool hashes equal previous receipt), .NET SDK 10.0.402 portable (SHA-512 checked)",
+  "deployedSHA256": {
+   "mcd2-mfg-game-bridge.dll": "0c955830380e759206334704fbc77deda0aa0b59a8c44e3ade889f3ceb388359",
+   "MCD2Graphics_P.pak": "23bbad7c7182f04b138b50072a1de8a68592e80c3a9423770f08f223460423c0"
+  },
+  "checks": {
+   "vortexUpdateNative4ToNative5": "PASS one click, 19/19 files match",
+   "fsrFrameCountRowAndHelp": "PASS",
+   "liveToggleBothDirections": "PASS",
+   "exits": "PASS 0x00000000 x4"
+  },
+  "adaptiveVsFixedSameScene": {
+   "adaptive": {
+    "realFps": 6.9,
+    "generatedPerReal": 3.3,
+    "shownFps": "~30"
+   },
+   "fixed6x": {
+    "realFps": 10.9,
+    "generatedPerReal": 1.3,
+    "shownFps": "~25"
+   }
+  },
+  "traceFindings": {
+   "pacingSawtooth": "OPEN: real period climbs ~60-70 -> 250 ms over ~5 s at every count, then cadence resets; Anti-Lag 2 off and full blocked-time subtraction did not change it",
+   "generationCost": "~35 ms per generated frame, about a rendered frame; all counts ~30 shown fps",
+   "adaptiveMeasurementFix": "source after native.5: presented-frame count, 12-frame skip, keep fresh record on return, re-probe 60 s down / 30 s up; not a CI artifact"
+  },
+  "notRun": [
+   "CI build of the adaptive measurement fix",
+   "Linux/Proton",
+   "NVIDIA",
+   "visual review"
+  ],
+  "finalMachineState": "Vortex owns native.5 (bridge hash re-verified); FG Off, FSR generated frames 1, FSR Frame Count Adaptive, diagnostics off, Anti-Lag 2 On"
+ },
+ "followUpNative7": {
+  "date": "2026-12-07",
+  "package": "0.5.0-integration.dev.5-native.7-install.1",
+  "installersRun": 47663883945,
+  "nativeRun": 47662419533,
+  "nativeArchiveSHA256": "43fc5036baa7d8ceeb18b6fd767b4c6332ddf4b683d9a43c1b75f51b4f224cf6",
+  "sourceCommit": "51351a9c9058c80bf54a973d91d7cf1a69c12bd9",
+  "mergeCommit": "d2d9d4d71ad63956f0d6f05651ea6a1aefe4d4ef",
+  "bridgeSHA256Prefix": "3f86b3e3",
+  "checks": {
+   "vortexUpdateFromNative6": "PASS, 19/19 files match",
+   "adaptive6x": "PASS, ~11.7 real fps, ~33.6 generated/s, timing status 6",
+   "fixed6x": "PASS, ~7.0 real fps, ~35.5 generated/s, timing status 1",
+   "liveToggle": "PASS both directions",
+   "exit": "0x00000000, no crash reporter",
+   "gpuHostSuiteLocalBuild": "PASS 20/20 (2x-6x, fast/slow, adaptive/fixed)"
+  },
+  "cadenceFix": "real frame keeps its slot (period less 1/16), late phases compress to >= one refresh, cadence re-seeds on a longer period below the stall limit, fallbacks count one shown frame; same scene local builds: Adaptive sawtooth (~4.5 real fps) -> steady 4x (~12 real, ~48 shown), Fixed 6x 75% fallbacks (~26 shown) -> 7.5 real, ~45 shown",
+  "native6": "pinned (run 47645510407) and installed, superseded: CI bridge stopped FG with runtime phase 6 in this scene in two launches; a local build of the same source generated; not isolated",
+  "notRun": [
+   "Linux/Proton",
+   "NVIDIA",
+   "visual review",
+   "native.7 in the lighter scene"
+  ],
+  "finalState": "Vortex owns native.7; FG Off, FSR generated frames 1, FSR Frame Count Adaptive, diagnostics off, Anti-Lag 2 On"
+ },
+ "followUpNative8": {
+  "date": "2026-12-07",
+  "package": "0.5.0-integration.dev.5-native.8-install.1",
+  "installersRun": 47674077144,
+  "nativeRun": 47673262724,
+  "nativeArchiveSHA256": "355ffed2262f094b4fb1bff1ab14f52a2e5af1aea3cd8839b264ef7a3f26d60d",
+  "sourceCommit": "8247735",
+  "mergeCommit": "8852b9321455439c9b19795da8845157bf137c21",
+  "uiPayloadSHA256Prefix": {
+   "pak": "67bf0669",
+   "ucas": "26e28832",
+   "utoc": "8005bf88"
+  },
+  "checks": {
+   "vortexUpdateFromNative7": "PASS, 19/19 files match",
+   "menuText": "PASS, \">\" replaces the arrow the game font lacks",
+   "menuLayout": "PASS",
+   "mfgActive": "PASS",
+   "exit": "0x00000000, no crash reporter"
+  },
+  "performanceReview": "Adaptive holds the 60 Hz cap at 4x (~55 shown, 13.8 real) in the lighter session; Anti-Lag 2 Off no change; GPU 3D ~53% busy; pacing tweaks not shipped (gain only with a variant that broke the minimum-interval check)",
+  "gamePass": "code review: no regression for 1.1.3.0 found; package still pins 1.1.3.0 while game 1.2.2.0 shipped 2026-12-01 on all platforms; needs a 1.2.2.0 executable pin and layout capture",
+  "notRun": [
+   "Linux/Proton",
+   "NVIDIA",
+   "HDR display",
+   "Game Pass",
+   "visual review"
+  ],
+  "finalState": "Vortex owns native.8; FG Off, FSR generated frames 1, FSR Frame Count Adaptive, diagnostics off, Anti-Lag 2 On"
+ }
+}

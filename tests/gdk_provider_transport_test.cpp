@@ -72,7 +72,7 @@ int main() {
     auto customFg=named("FGRuntimeSave",{{"SchemaVersion",1},{"StartupOwner",4},{"PresenterRoute",4},{"SoftwareMultiplierMask",124},{"MixedMultiplierMask",80},{"MfgNativeGeneratedMax",5},{"MfgTimingStatus",2},{"MfgRefreshMilliHz",240000},{"MfgTargetRealMilliFps",40000}});
     assert(valid(slot("MCD2GraphicsFGRuntime"),customFg));
     assert(valid(slot("MCD2GraphicsFGRuntime"),named("FGRuntimeSave",{{"SchemaVersion",1},{"MfgTimingStatus",5}})));
-    for(const auto& bad:std::map<std::string,unsigned>{{"StartupOwner",3},{"PresenterRoute",3},{"SoftwareMultiplierMask",125},{"MixedMultiplierMask",64+8},{"MfgNativeGeneratedMax",6},{"MfgTimingStatus",6},{"MfgRefreshMilliHz",2000001},{"MfgTargetRealMilliFps",500001}}){
+    for(const auto& bad:std::map<std::string,unsigned>{{"StartupOwner",3},{"PresenterRoute",3},{"SoftwareMultiplierMask",125},{"MixedMultiplierMask",64+8},{"MfgNativeGeneratedMax",6},{"MfgTimingStatus",7},{"MfgRefreshMilliHz",2000001},{"MfgTargetRealMilliFps",500001}}){
         auto fields=std::map<std::string,unsigned>{{"SchemaVersion",1},{bad.first,bad.second}};
         assert(!valid(slot("MCD2GraphicsFGRuntime"),named("FGRuntimeSave",fields)));
     }

@@ -19,9 +19,10 @@ int main(){
  }
  for(auto dimension:{0u,UINT32_MAX}){auto p=sdr;p.width=dimension;assert(!validFgOutput(p));p=sdr;p.height=dimension;assert(!validFgOutput(p));}
  auto edge=sdr;edge.width=7680;edge.height=4320;assert(validFgOutput(edge));++edge.width;assert(!validFgOutput(edge));--edge.width;++edge.height;assert(!validFgOutput(edge));
- // Captured tone-map variants with sharpening disabled/enabled. Every existing
+ for(auto other:{0x90a70e52u,0x378df900u,0u})assert(!qualifiedSdrSceneShader(other));
+ // Captured tone-map variants with sharpening disabled/enabled (25754144 and 26808837). Every existing
  // geometry/output rejection must apply equally to both exact shader hashes.
- for(auto shader:{0x088c6818u,0xf7e35ae7u}){
+ for(auto shader:{0x088c6818u,0xf7e35ae7u,0xe4e617d7u,0xcc83726au}){
  SdrSceneDraw d{123,shader,3,1,7,true,true,false,true,true,true,0,0,3840,2160,0,0,3840,2160};
  assert(admitSdrSceneDraw(sdr,d));assert(!admitSdrSceneDraw(pq,d));
  for(unsigned mask=0;mask<16;++mask){auto bad=d;bad.writeMask=mask;assert(admitSdrSceneDraw(sdr,bad)==((mask&7)==7));}

@@ -1,0 +1,30 @@
+{
+ "versions": [
+  "0.5.0-integration.dev.5-native.7",
+  "0.5.0-integration.dev.5-native.7-install.1"
+ ],
+ "sourceCommit": "d2d9d4d71ad63956f0d6f05651ea6a1aefe4d4ef",
+ "framework": "5a37435b11c1bd6b765a1ae98a3134f1e95bb71a9a837b527b68fa62744c9df9",
+ "files": {
+  "Dungeons/Binaries/Win64/FGBootstrap.ini": "486d64f34c6b9e95be96bae8dc511d699aa96026cbdc2bfd1f8792c552ef6cba",
+  "Dungeons/Binaries/Win64/FGGuideCapture.ini": "492c4233a4803fe3bcf1b472727ec142ec1d242669030bb7d95b735c22398ca0",
+  "Dungeons/Binaries/Win64/FG_SCENE_COPY.cso": "57416d6e20dc6cfcd66f99f4a5c660ba654c9a94500f729e91e85586fa432373",
+  "Dungeons/Binaries/Win64/FG_UI_ALPHA.cso": "fce79e558c20bfafd859f37e397b8a04b5d820670f6aa0214522cef276cca8c1",
+  "Dungeons/Binaries/Win64/MCD2Graphics/fsr/mcd2-fsr-game-bridge.dll": "a63797d52b30b7819818023527832f6703ee93f1eb7962c67d681083f1a64c6f",
+  "Dungeons/Binaries/Win64/MCD2Graphics/fsr_dense.cso": "089cef22d81092bd9ed2bdf0ec7a9bb6fcfe10268c52e0a57273dc69df68da68",
+  "Dungeons/Binaries/Win64/MCD2Graphics/live_dense.cso": "4a65a33ba983124b7c47d5822507613231abef7ec1fca8fa7fc51437fd0c29d2",
+  "Dungeons/Binaries/Win64/MCD2Graphics/ngx-runtime/nvngx_dlss.dll": "d00b5b0ab29c3ca101b70c3a5ecb3a01b7ef33766a3383a28a18623083e6123e",
+  "Dungeons/Binaries/Win64/dxgi.dll": "f5018021c9bd9994e49b22c6caa1fef78689335fdefcb6f125a7efb8c37c21e1",
+  "Dungeons/Binaries/Win64/fg-sdk-bridge.dll": "80fbc5c253b9d9db71b9d113a9fa4f0ad13ba1bd4b78f90bbb29089f6c817f3b",
+  "Dungeons/Binaries/Win64/mcd2-antilag2-bridge.dll": "cfbcb80806795386ee3e04ec24b0618e592c36d414c094b6575d0444a4b2df27",
+  "Dungeons/Binaries/Win64/mcd2-display-latency.addon64": "7633c59a53fb73bf0403127db546fcee866089f89ce57a137a27af18d7f7dc70",
+  "Dungeons/Binaries/Win64/mcd2-fg-guide-recon.addon64": "cb1682e5d8ff630564ce084706ca015bac6f8ecaea95b725161da70aa1dbd241",
+  "Dungeons/Binaries/Win64/mcd2-fsr-fg-game-bridge.dll": "811dc7d2894a0a8a0bb46e9e7c3f680dc93a9cdd78138c85e72bf43991e0327b",
+  "Dungeons/Binaries/Win64/mcd2-gdk-save-bridge.addon64": "55c22562263fe9e463658d248e5e0d8cce1e1362bb813d24210ebb1c38697d88",
+  "Dungeons/Binaries/Win64/mcd2-graphics.addon64": "9384ef0ab8415da3bed391d3d236c2f2df66f63c0640cc3cc35733ddd5e158c4",
+  "Dungeons/Binaries/Win64/mcd2-mfg-game-bridge.dll": "3f86b3e397fafd0188d300db67aea8ca1003a240f6e7b0ac036c9b1b470a61f0",
+  "Dungeons/Content/Paks/~mods/MCD2Graphics/MCD2Graphics_P.pak": "23bbad7c7182f04b138b50072a1de8a68592e80c3a9423770f08f223460423c0",
+  "Dungeons/Content/Paks/~mods/MCD2Graphics/MCD2Graphics_P.ucas": "07cb92b5f4c1292eb6b3d8116154585eca80a8b10fae9a0b89429dabcb90903b",
+  "Dungeons/Content/Paks/~mods/MCD2Graphics/MCD2Graphics_P.utoc": "a27da1d15bd1e2afecdb20dfabed0cf815f1032dd9f65eb246e7677b085bb9e3"
+ }
+}

@@ -1,0 +1,14 @@
+{
+  "commit": "4eb9056c76016aad6f98495d3bbda2d721106104",
+  "sourceClean": false,
+  "binarySHA256": "5a37435b11c1bd6b765a1ae98a3134f1e95bb71a9a837b527b68fa62744c9df9",
+  "baseCleanBeforePatch": true,
+  "approvedPatchOnly": true,
+  "patchSHA256": "109e99a0b160e2d2b1baf260b51bff461333aaf328554838ce994dac9abcfbc7",
+  "additionalPatchSHA256": {
+    "qualification/fg-release/reshade-descriptor-heap-lifetime.patch": "e3a5a1d142628dd6247320769e71dc356b22671f80f6a77e591cbb34242fa7f8"
+  },
+  "descriptorHeapFixCommit": "64017f98cc1393db51d9f5b1307c64350680f41c",
+  "configuration": "Release x64 full addon support",
+  "WindowsQualified": false
+}

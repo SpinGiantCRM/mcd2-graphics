@@ -68,7 +68,7 @@ void poll(a::device*device,const std::filesystem::path&policy,unsigned active){
  mfgTimingStatus=mfgRefreshMilliHz=mfgTargetRealMilliFps=0;
  if(shared){auto module=GetModuleHandleW(L"mcd2-mfg-game-bridge.dll");auto get=module?reinterpret_cast<int(*)(MCD2MfgTimingV1*)>(GetProcAddress(module,"mcd2_mfg_timing_v1")):nullptr;
   MCD2MfgTimingV1 timing{};timing.size=sizeof(timing);
-  if(get&&!get(&timing)&&timing.status<=5&&timing.refreshMilliHz<=2000000){mfgTimingStatus=timing.status;mfgRefreshMilliHz=timing.refreshMilliHz;
+  if(get&&!get(&timing)&&timing.status<=6&&timing.refreshMilliHz<=2000000){mfgTimingStatus=timing.status;mfgRefreshMilliHz=timing.refreshMilliHz;
    if(timing.scheduledRealPeriodNs>=2000000&&timing.scheduledRealPeriodNs<=250000000)mfgTargetRealMilliFps=unsigned(1000000000000ull/timing.scheduledRealPeriodNs);
   }
  }
@@ -101,6 +101,9 @@ void poll(a::device*device,const std::filesystem::path&policy,unsigned active){
    const bool selectedOn=currentRequest&&custom&&intent.mode&&admittedFrameMode;
    const auto configured=!currentRequest?0:configure?configure(selectedOn?selectedStrategy:0,selectedOn?selection.frameMode+2:1,selectedOn?selection.dlssGenerated:0,selectedOn?selection.fsrGenerated:0,selectedOn?selection.frameOrder:0):-1;
    if(configured){wanted=false;fault=1;}if(wanted)appliedFrameMode=selection.frameMode;
+   // Adaptive/Fixed FSR count is live and never retires features or the route.
+   auto adaptive=module&&currentRequest?reinterpret_cast<int(*)(unsigned)>(GetProcAddress(module,"mcd2_mfg_adaptive_v1")):nullptr;
+   if(adaptive)adaptive(selection.fixedFsrCount?0u:1u);
   }
   publish(active,false);return;
  }

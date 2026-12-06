@@ -26,5 +26,12 @@ int main(int argc,char**argv){
  pending.receipt=receipt;pending.receipt->phase=Phase::Restoring;Activation already;r=already.apply(true,true,pending);assert(r.ready&&!pending.receipt&&pending.writes==2);
  Backend failed;failed.failSave=true;Activation f;r=f.apply(false,true,failed);assert(r.conflict&&!failed.key.present&&failed.writes==0);
  failed.failSave=false;failed.failWrite=true;r=f.apply(false,true,failed);assert(r.conflict&&!failed.key.present&&failed.receipt->phase==Phase::Yielded);
+ Backend yielded;Activation y;y.apply(false,true,yielded);yielded.key={true,{"Effect Runtime Sync","Generic Depth"}};auto baseline=yielded.key;
+ r=y.apply(false,true,yielded);assert(r.conflict&&yielded.receipt->phase==Phase::Yielded&&yielded.key==baseline);
+ r=y.apply(false,true,yielded);assert(r.conflict&&yielded.key==baseline); // ordinary revisions never reacquire
+ r=y.apply(false,true,yielded,true);assert(!r.conflict&&r.pendingRestart&&yielded.receipt->phase==Phase::Owned&&yielded.receipt->original==baseline);
+ assert((yielded.key==Key{true,{"Effect Runtime Sync","Generic Depth",token}}));
+ r=y.apply(true,true,yielded);assert(!r.conflict&&yielded.key==baseline&&!yielded.receipt); // HDR On restores the new baseline
+ Backend userOff;userOff.key={true,{token}};userOff.receipt=receipt;userOff.receipt->phase=Phase::Yielded;Activation u;r=u.apply(true,false,userOff,true);assert(r.conflict&&userOff.key.entries==std::vector<std::string>{token}); // a user's own disable is never removed
  std::cout<<"HDR activation: ownership, restart, external edits, WAL recovery, byte validation and restoration passed\n";
 }

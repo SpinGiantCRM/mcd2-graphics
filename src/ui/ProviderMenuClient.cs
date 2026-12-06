@@ -134,7 +134,7 @@ public class ProviderMenuClient : USaveGame {
  public bool SelectFg(int provider,int strategy,int multiplier,bool enabled){
   if(provider<0 || provider>2 || strategy<0 || strategy>3 || multiplier<2 || multiplier>16 ||
      (strategy==0 && multiplier!=2) || !Ready)return false;
-  int packed=Value(20)==provider && Value(21)==strategy && Value(22)==multiplier?RawValue(21):strategy;
+  int packed=Value(20)==provider && Value(21)==strategy && Value(22)==multiplier?RawValue(21):strategy|(RawValue(21)&FgAllocation.FixedFsrBit);
   return Edit(20,provider) && Edit(21,packed) && Edit(22,multiplier) && Edit(19,enabled?1:0);
  }
  public int DlssGenerated(){return FgAllocation.Dlss(RawValue(21),Value(20),Value(22));}
@@ -142,11 +142,18 @@ public class ProviderMenuClient : USaveGame {
  public int FrameOrder(){return (RawValue(21)>>24)&63;}
  public bool SelectFgOrder(int order){
   if(!Ready || !FgAllocation.ValidOrder(DlssGenerated(),FsrGenerated(),order))return false;
-  return Edit(21,FgAllocation.Pack(Value(21),DlssGenerated(),FsrGenerated(),order));
+  return Edit(21,FgAllocation.Pack(Value(21),DlssGenerated(),FsrGenerated(),order)|(RawValue(21)&FgAllocation.FixedFsrBit));
+ }
+ // Adaptive (default) lets the bridge show fewer FSR-only generated frames;
+ // Fixed keeps the chosen count. The bridge applies it live.
+ public bool FixedFsrCount(){return (RawValue(21)&FgAllocation.FixedFsrBit)!=0;}
+ public bool SelectFixedFsrCount(bool fixedCount){
+  if(!Ready)return false;int word=RawValue(21)&~FgAllocation.FixedFsrBit;
+  return Edit(21,fixedCount?word|FgAllocation.FixedFsrBit:word);
  }
  public bool SelectFgAllocation(int dlss,int fsr){
   if(!Ready || !FgAllocation.Valid(dlss,fsr))return false;
-  return Edit(20,FgAllocation.Provider(dlss,fsr)) && Edit(21,FgAllocation.Pack(FgAllocation.Strategy(dlss,fsr),dlss,fsr)) && Edit(22,dlss+fsr+1);
+  return Edit(20,FgAllocation.Provider(dlss,fsr)) && Edit(21,FgAllocation.Pack(FgAllocation.Strategy(dlss,fsr),dlss,fsr)|(RawValue(21)&FgAllocation.FixedFsrBit)) && Edit(22,dlss+fsr+1);
  }
  public bool SelectLatency(int provider,int mode){
   if(provider<0 || provider>3 || mode<0 || mode>2 || !Ready)return false;
@@ -159,7 +166,7 @@ public class ProviderMenuClient : USaveGame {
  public bool ResetDefaults(){
   if(!Ready || !Edit(8,0))return false;
   for(int word=9;word<=15;word+=3)if(!Edit(word,1) || !Edit(word+1,6700) || !Edit(word+2,7700))return false;
-  return Edit(18,1) && SelectFg(0,0,2,false) && SelectFgOrder(0) && SelectLatency(0,1) && SelectHdr(false,1000,203,203);
+  return Edit(18,1) && SelectFg(0,0,2,false) && SelectFgOrder(0) && SelectFixedFsrCount(false) && SelectLatency(0,1) && SelectHdr(false,1000,203,203);
  }
  public void RequeuePending(){
   if(Pending==null)return;

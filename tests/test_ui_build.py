@@ -67,6 +67,10 @@ class UIBuildTests(unittest.TestCase):
             self.assertEqual(create.count(key), 1)
 
     def setUp(self):
+        # The fake compiler emits no label; its repair is checked by the real build.
+        repair = patch.object(ui, 'repair_label', return_value='0' * 64)
+        repair.start()
+        self.addCleanup(repair.stop)
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
@@ -139,7 +143,9 @@ class UIBuildTests(unittest.TestCase):
         def legacy_read(path, encoding=None, errors=None):
             return original_read(path, encoding=encoding or 'cp1252', errors=errors)
         expected = json.loads((ui.ROOT / 'src/ui/mod-info.json').read_bytes().decode('utf-8'))
-        self.assertIn('\u2192', expected['description'])
+        # The game font has no arrow glyph, so the description uses ">"; the
+        # curly apostrophe is still multi-byte UTF-8 that cp1252 would corrupt.
+        self.assertNotIn('\u2192', expected['description'])
         self.assertIn('\u2019', expected['description'])
         with patch.object(Path, 'read_text', legacy_read):
             self.compile()

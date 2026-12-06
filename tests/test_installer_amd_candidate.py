@@ -1,5 +1,6 @@
 """Candidate assembly is offline, pinned, diagnostic-free and reversible."""
 import hashlib
+import subprocess
 import importlib.util
 import json
 from pathlib import Path
@@ -101,6 +102,91 @@ class CandidateAssemblyTests(unittest.TestCase):
         self.assertEqual(runtime['archiveMembers'][assembler.BIN+'MCD2Graphics/mfg/dlss-enabler-headless.dll'],'version.dll')
         self.assertEqual(runtime['sha256'],'f131734e9bf1fd191a9f60fad54231cd88e45ada3c957bd02c8763f8e9ad4440')
         self.assertFalse((self.out/'payload'/runtime['file']).exists())
+    def test_dev5_upgrades_dev4_installs_and_points_at_the_artifact_framework(self):
+        self.complete_mfg_inputs()
+        ui=json.loads(self.content['ui/build-receipt.json']);ui['version']='0.5.0-integration.dev.5';self.content['ui/build-receipt.json']=json.dumps(ui).encode()
+        p=self.root/'qualification/providers/dev4-upgrade-files.json'
+        p.write_bytes((ROOT/'qualification/providers/dev4-upgrade-files.json').read_bytes())
+        self.build(version='0.5.0-integration.dev.5')
+        prior=json.loads((self.out/'manifest.json').read_text())['upgradeFrom']
+        lock=json.loads((self.out/'dependencies.lock.json').read_text())
+        for name in ('0.5.0-integration.dev.4','0.5.0-integration.dev.4-install.1'):
+            self.assertEqual(prior[name],json.loads(p.read_text())['files'])
+        self.assertEqual(lock['dependencies']['ReShade']['acquisition'],{'method':'browser','url':self.url})
+    def test_hosted_framework_copy_is_downloaded_directly_at_a_fixed_commit(self):
+        pin=sha(b'framework fixture');path=f'qualification/fg-release/dependencies/framework/{pin}/ReShade64.dll'
+        self.complete_mfg_inputs()
+        hosted=self.root/'qualification/providers/framework-downloads.json';hosted.parent.mkdir(parents=True,exist_ok=True)
+        hosted.write_text(json.dumps({'schemaVersion':1,'frameworks':{pin:{'commit':'b'*40,'path':path}}}))
+        ui=json.loads(self.content['ui/build-receipt.json']);ui['version']='0.5.0-integration.dev.5';self.content['ui/build-receipt.json']=json.dumps(ui).encode()
+        d4=self.root/'qualification/providers/dev4-upgrade-files.json';d4.write_bytes((ROOT/'qualification/providers/dev4-upgrade-files.json').read_bytes())
+        self.build(version='0.5.0-integration.dev.5')
+        reshade=json.loads((self.out/'dependencies.lock.json').read_text())['dependencies']['ReShade']
+        self.assertEqual(reshade['acquisition'],{'method':'direct','url':'https://raw.githubusercontent.com/SpinGiantCRM/mcd2-graphics/'+'b'*40+'/'+path})
+        hosted.write_text(json.dumps({'schemaVersion':1,'frameworks':{pin:{'commit':'main','path':path}}}))
+        import shutil;shutil.rmtree(self.out)
+        with self.assertRaisesRegex(ValueError,'hosted framework'):self.build(version='0.5.0-integration.dev.5')
+        real=json.loads((ROOT/'qualification/providers/framework-downloads.json').read_text())['frameworks']
+        for digest,entry in real.items():
+            self.assertEqual(sha((ROOT/entry['path']).read_bytes()),digest)
+    def test_same_source_framework_rebuild_keeps_the_committed_tested_copy(self):
+        self.complete_mfg_inputs()
+        receipt={'commit':'c'*40,'patchSHA256':'d'*64,'additionalPatchSHA256':{'x':'e'*64},'configuration':'Release x64 full addon support'}
+        self.content['experimental-reshade/build-receipt.json']=json.dumps(receipt).encode()
+        ui=json.loads(self.content['ui/build-receipt.json']);ui['version']='0.5.0-integration.dev.5';self.content['ui/build-receipt.json']=json.dumps(ui).encode()
+        d4=self.root/'qualification/providers/dev4-upgrade-files.json';d4.write_bytes((ROOT/'qualification/providers/dev4-upgrade-files.json').read_bytes())
+        tested='f'*64;folder=self.root/f'qualification/fg-release/dependencies/framework/{tested}';folder.mkdir(parents=True)
+        (folder/'build-receipt.json').write_text(json.dumps(receipt))
+        path=f'qualification/fg-release/dependencies/framework/{tested}/ReShade64.dll'
+        (self.root/'qualification/providers/framework-downloads.json').write_text(json.dumps({'schemaVersion':1,'frameworks':{tested:{'commit':'b'*40,'path':path}}}))
+        self.build(version='0.5.0-integration.dev.5')
+        reshade=json.loads((self.out/'dependencies.lock.json').read_text())['dependencies']['ReShade']
+        self.assertEqual(reshade['sha256'],tested)
+        self.assertEqual(reshade['acquisition']['method'],'direct')
+        changed=dict(receipt,patchSHA256='0'*64);self.content['experimental-reshade/build-receipt.json']=json.dumps(changed).encode()
+        import shutil;shutil.rmtree(self.out);self.build(version='0.5.0-integration.dev.5')
+        reshade=json.loads((self.out/'dependencies.lock.json').read_text())['dependencies']['ReShade']
+        self.assertEqual(reshade['sha256'],sha(b'framework fixture'));self.assertEqual(reshade['acquisition']['method'],'browser')
+    def test_dev5_native_rebuild_upgrades_dev5_and_dev4_installs(self):
+        self.complete_mfg_inputs()
+        ui=json.loads(self.content['ui/build-receipt.json']);ui['version']='0.5.0-integration.dev.5';self.content['ui/build-receipt.json']=json.dumps(ui).encode()
+        for name in ('dev4-upgrade-files.json','dev5-upgrade-files.json'):
+            p=self.root/'qualification/providers'/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes((ROOT/'qualification/providers'/name).read_bytes())
+        self.build(version='0.5.0-integration.dev.5-native.1')
+        self.assertEqual(json.loads((self.out/'manifest.json').read_text())['uiMetadataVersion'],'0.5.0-integration.dev.5')
+        prior=json.loads((self.out/'manifest.json').read_text())['upgradeFrom']
+        dev5=json.loads((ROOT/'qualification/providers/dev5-upgrade-files.json').read_text())
+        for name in dev5['versions']:self.assertEqual(prior[name],dev5['files'])
+        self.assertIn('0.5.0-integration.dev.4',prior)
+        reshade=json.loads((self.out/'dependencies.lock.json').read_text())['dependencies']['ReShade']
+        self.assertIn({assembler.BIN+'d3d12.asi':dev5['framework']},reshade['upgradeFromFileSets'])
+        merged=assembler.integration_dependency_lock(json.loads((self.out/'dependencies.lock.json').read_text()),json.loads((ROOT/'qualification/providers/steam-26808837/dependencies-win-x64-2026-12-03.lock.json').read_text()))
+        self.assertIn({assembler.BIN+'d3d12.asi':dev5['framework']},merged['dependencies']['ReShade']['upgradeFromFileSets'])
+    def test_native2_upgrades_native1_dev5_and_their_frameworks(self):
+        self.complete_mfg_inputs()
+        ui=json.loads(self.content['ui/build-receipt.json']);ui['version']='0.5.0-integration.dev.5';self.content['ui/build-receipt.json']=json.dumps(ui).encode()
+        for name in ('dev4-upgrade-files.json','dev5-upgrade-files.json','dev5-native1-upgrade-files.json'):
+            p=self.root/'qualification/providers'/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes((ROOT/'qualification/providers'/name).read_bytes())
+        self.build(version='0.5.0-integration.dev.5-native.2')
+        prior=json.loads((self.out/'manifest.json').read_text())['upgradeFrom']
+        native1=json.loads((ROOT/'qualification/providers/dev5-native1-upgrade-files.json').read_text())
+        for name in native1['versions']:self.assertEqual(prior[name],native1['files'])
+        self.assertIn('0.5.0-integration.dev.5-install.1',prior)
+        sets=json.loads((self.out/'dependencies.lock.json').read_text())['dependencies']['ReShade']['upgradeFromFileSets']
+        self.assertIn({assembler.BIN+'d3d12.asi':native1['framework']},sets)
+    def test_selected_integration_locks_admit_earlier_frameworks_and_only_tested_loader(self):
+        pin=json.loads((ROOT/'qualification/providers/windows-candidate-integration.json').read_text())
+        key=assembler.BIN+'d3d12.asi'
+        for selected in pin['installerDependencyLocks'].values():
+            data=(ROOT/selected['path']).read_bytes();self.assertEqual(sha(data),selected['sha256'])
+            released=json.loads(data);self.assertEqual(released['game'],assembler.GAME)
+            loader=released['dependencies']['BlueprintLoader']
+            self.assertEqual((loader['version'],loader['minimumVersion']),('2.8','2.8'));self.assertNotIn('compatibleReleases',loader)
+            attribute=subprocess.check_output(['git','check-attr','text','--',selected['path']],cwd=ROOT,text=True)
+            self.assertTrue(attribute.strip().endswith(': unset'))
+            result=assembler.integration_dependency_lock({'game':assembler.GAME,'dependencies':{'ReShade':{'sha256':'9'*64}}},released)
+            accepted=[x[key] for x in result['dependencies']['ReShade']['upgradeFromFileSets']]
+            for earlier in ('aceaf1aabbf1138f3b326baf9b938c9652b13779446be5e58c7fbe3f29dcd3e7','9fdac099b390ff2d88d4cf6d51685f9991ea7484e6a70fe0b092019d7adddba2'):self.assertIn(earlier,accepted)
     def test_complete_mfg_package_refuses_missing_bridge_before_output(self):
         self.complete_mfg_inputs();del self.content['mfg-game-bridge/mcd2-mfg-game-bridge.dll']
         with self.assertRaisesRegex(ValueError,'MFG'):self.build(version='0.5.0-integration.dev.2')

@@ -748,7 +748,7 @@ public class ModActor : AActor, IModSettings {
  public int FgDlssGenerated(){return SharedControls() && ProviderMenu!=null?ProviderMenu.DlssGenerated():SelectedFgProvider()==0?DisplayValue(8)+1:0;}
  public int FgFsrGenerated(){return SharedControls() && ProviderMenu!=null?ProviderMenu.FsrGenerated():SelectedFgProvider()==1?DisplayValue(8)+1:0;}
  public bool FgAllocationSupported(int dlss,int fsr,int order=0){
-  if(!SharedControls() || ProviderMenu==null || ProviderMenu.Authority==null || FGRuntime==null || FGRuntime.SessionId!=ProviderMenu.Authority.W5)return false;
+  if(!SharedControls() || ProviderMenu==null || ProviderMenu.Authority==null || FGRuntime==null || FGRuntime.SessionId<1)return false;
   int vendor=DisplayRuntime!=null && DisplayRuntime.SchemaVersion==1 && DisplayRuntime.SessionId==ProviderMenu.Authority.W5?DisplayRuntime.RenderingVendorId:0;
   return FgAllocation.Supported(dlss,fsr,SelectedProvider(),FGRuntime.AvailableProviders,FGRuntime.SoftwareMultiplierMask,FGRuntime.MaximumGeneratedFrames,FGRuntime.MfgNativeGeneratedMax,FGRuntime.StartupOwner,vendor,order);
  }
@@ -759,6 +759,12 @@ public class ModActor : AActor, IModSettings {
   for(int i=0;i<6;i++){value=(value+(direction>0?1:5))%6;int nextD=dlss?value:d,nextF=dlss?f:value;
    if((nextD==d && nextF==f) || !FgAllocationSupported(nextD,nextF))continue;
    ProviderMenu.SelectFgAllocation(nextD,nextF);RefreshDisplayRows();return;
+  }
+  // No mixed choice is supported: allow this provider to take over alone, since
+  // clearing the other row first would leave an invalid zero-frame selection.
+  for(int count=1;count<6;count++){int soloD=dlss?count:0,soloF=dlss?0:count;
+   if((soloD==d && soloF==f) || !FgAllocationSupported(soloD,soloF))continue;
+   ProviderMenu.SelectFgAllocation(soloD,soloF);RefreshDisplayRows();return;
   }
  }
  public string FgAllocationSummary(){int d=FgDlssGenerated(),f=FgFsrGenerated();return "1 rendered + "+d+" DLSS + "+f+" FSR = "+(1+d+f)+"x"+(FgAllocationSupported(d,f,FgFrameOrder())?"":" (unavailable on this runtime)");}
@@ -776,6 +782,8 @@ public class ModActor : AActor, IModSettings {
   if(mask<0)mask=FgAllocation.ResolveOrder(d,f,0,5);
   return (order==0?"Automatic: ":"Custom: ")+FgAllocation.Sequence(mask,d,f,true);
  }
+ public bool FgFsrFixed(){return SharedControls() && ProviderMenu!=null && ProviderMenu.FixedFsrCount();}
+ public void ToggleFgFsrFixed(){if(!SharedControls() || ProviderMenu==null)return;ProviderMenu.SelectFixedFsrCount(!ProviderMenu.FixedFsrCount());RefreshDisplayRows();}
  public void ChangeFgOrder(int direction){
   if(!SharedControls() || ProviderMenu==null || direction==0)return;var choices=FgOrderOptions();int index=FgOrderIndex();
   for(int n=0;n<choices.Count;n++){index=(index+(direction>0?1:choices.Count-1))%choices.Count;int code=choices[index];
@@ -893,6 +901,11 @@ public class ModActor : AActor, IModSettings {
  public void PollPresenterSwitch(){
   if(PresenterResetPhase!=0){
    PresenterResetTicks++;
+   // A window manager may adjust the temporary size slightly (decorations). Adopt the
+   // size actually applied, or the restore mistakes it for a later user change.
+   if(PresenterResetTicks==1){var applied=UGameUserSettings.GetGameUserSettings();
+    if(applied!=null && applied.GetFullscreenMode()==PresenterTemporaryMode){var size=applied.GetScreenResolution();int dx=size.X-PresenterTemporaryResolution.X,dy=size.Y-PresenterTemporaryResolution.Y;
+     if(dx>=-64 && dx<=64 && dy>=-64 && dy<=64 && (size.X!=PresenterOriginalResolution.X || size.Y!=PresenterOriginalResolution.Y))PresenterTemporaryResolution=size;}}
    if(FGRuntime==null || FGRuntime.SessionId!=PresenterResetSession || FGRuntime.PresenterRoute==PresenterTargetRoute || PresenterResetTicks>=6)RestorePresenterDisplay();
    return;
   }

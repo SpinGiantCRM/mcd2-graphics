@@ -247,11 +247,13 @@ public static class FgAllocation {
  public static bool Valid(int dlss,int fsr){return dlss>=0 && fsr>=0 && dlss<=5 && fsr<=5 && dlss+fsr>=1 && dlss+fsr<=5;}
  public static int Strategy(int dlss,int fsr){return dlss+fsr==1?0:dlss==0?3:fsr==0?1:2;}
  public static int Provider(int dlss,int fsr){return dlss>0?0:1;}
+ public const int FixedFsrBit=0x40000000;
  public static int Pack(int strategy,int dlss,int fsr,int order=0){return strategy|(dlss<<8)|(fsr<<16)|(order<<24);}
  public static int Dlss(int word,int provider,int total){int d=(word>>8)&255,f=(word>>16)&255;if(d+f!=0)return d;int strategy=word&255;return strategy==1?total-1:strategy==2?1:strategy==0&&provider==0?1:0;}
  public static int Fsr(int word,int provider,int total){int d=(word>>8)&255,f=(word>>16)&255;if(d+f!=0)return f;int strategy=word&255;return strategy==3?total-1:strategy==2?total-2:strategy==0&&provider==1?1:0;}
  public static bool WireValid(int schema,int word,int provider,int total){
-  if((schema<5 || schema>7) || word<0 || (word&unchecked((int)0xc0000000))!=0 || (word&255)>3)return false;
+  // Bit 30 keeps an FSR-only count fixed (schema 7); bit 31 is the sign and stays zero.
+  if((schema<5 || schema>7) || word<0 || (schema<7 && (word&FixedFsrBit)!=0) || (word&255)>3)return false;
   int d=(word>>8)&255,f=(word>>16)&255,order=(word>>24)&63;
   if(schema<7 && order!=0)return false;if(schema==5)return d==0 && f==0;
   if(d+f==0)return order==0 || ValidOrder(Dlss(word,provider,total),Fsr(word,provider,total),order);
@@ -283,7 +285,7 @@ public static class FgAllocation {
  public static int NativeMaximumNeeded(int dlss,int fsr,int order=0){int mask=ResolveOrder(dlss,fsr,order,5);return mask<0?6:NativeCountForMask(dlss+fsr+1,mask);}
  public static string Sequence(int mask,int dlss,int fsr,bool endpoints){
   if(!Valid(dlss,fsr) || mask<0 || mask>=(1<<(dlss+fsr)))return "Order unavailable";string result=endpoints?"Real":"";
-  for(int slot=0;slot<dlss+fsr;slot++){if(result!="")result+=endpoints?" → ":"/";result+=(mask&(1<<slot))!=0?"DLSS":"FSR";}return endpoints?result+" → Real":result;
+  for(int slot=0;slot<dlss+fsr;slot++){if(result!="")result+=endpoints?" > ":"/";result+=(mask&(1<<slot))!=0?"DLSS":"FSR";}return endpoints?result+" > Real":result;
  }
  public static bool Supported(int dlss,int fsr,int sr,int providers,int softwareMask,int nativeMaximum,int mixedNativeMaximum,int startupOwner,int vendor,int order=0){
   if(!ValidOrder(dlss,fsr,order) || providers<0 || providers>3 || (softwareMask&~124)!=0 || nativeMaximum<0 || nativeMaximum>5 || mixedNativeMaximum<0 || mixedNativeMaximum>5)return false;

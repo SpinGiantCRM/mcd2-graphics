@@ -1,6 +1,7 @@
 #pragma once
 #include <windows.h>
 #include <d3d12.h>
+#include <string>
 #include "mfg_ngx_parameters.hpp"
 
 // Isolated compute experiment, never a game proxy. The process lifetime owns
@@ -25,10 +26,10 @@ struct MfgHeadless {
         params->Set("DLSSG.FlushRequired",~0u);
         return evaluate(cmd,feature,params,nullptr);
     }
-    bool load(const wchar_t* path) {
+    bool load(const wchar_t* path,const char* prefix="DLSSG_NVSDK_NGX_D3D12_") {
         module=LoadLibraryExW(path,nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_SYSTEM32);
         if(!module) return false;
-#define MCD2_MFG_EXPORT(member,type,suffix) member=reinterpret_cast<type>(GetProcAddress(module,"DLSSG_NVSDK_NGX_D3D12_" suffix)); if(!member) return false
+#define MCD2_MFG_EXPORT(member,type,suffix) member=reinterpret_cast<type>(GetProcAddress(module,(std::string(prefix)+suffix).c_str())); if(!member) return false
         MCD2_MFG_EXPORT(init,Init,"Init_Ext");
         MCD2_MFG_EXPORT(populate,Populate,"PopulateParameters_Impl");
         MCD2_MFG_EXPORT(scratch,Scratch,"GetScratchBufferSize");

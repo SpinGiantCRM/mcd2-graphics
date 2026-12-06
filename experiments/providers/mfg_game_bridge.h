@@ -12,7 +12,7 @@ struct MCD2MfgStateV1 {
  uint64_t softwareGenerated,nativeGenerated,softwarePresented,nativePresented,realPresented;
 };
 struct MCD2MfgTimingV1 {
- uint32_t size,status,refreshMilliHz,phaseSync; // status: 0 unarmed, 1 paced, 2 refresh limiter, 3 unknown output, 4 failed, 5 missed cadence admission
+ uint32_t size,status,refreshMilliHz,phaseSync; // status: 0 unarmed, 1 paced, 2 refresh limiter, 3 unknown output, 4 failed, 5 missed cadence admission, 6 adaptive (fewer software phases than requested; see AdaptiveMultiplier)
  uint64_t observedRealPeriodNs,scheduledRealPeriodNs,lastActualPresentNs,acceptedRealFrames,completedRealFrames;
 };
 static_assert(sizeof(MCD2MfgTimingV1)==56);
@@ -29,6 +29,9 @@ extern "C" {
  int mcd2_mfg_configure_v2(unsigned strategy,unsigned multiplier,unsigned dlssGenerated,unsigned fsrGenerated);
  // Automatic=0; manual=32|DLSS generated-slot mask, actual SDK grid required.
  int mcd2_mfg_configure_v3(unsigned strategy,unsigned multiplier,unsigned dlssGenerated,unsigned fsrGenerated,unsigned order);
+ // 1 (default): an FSR-only count is a maximum (AdaptiveMultiplier); 0 keeps it fixed.
+ // Applies from the next prepared frame without retiring features. -1 if invalid.
+ int mcd2_mfg_adaptive_v1(unsigned enabled);
  int mcd2_mfg_state_v1(MCD2MfgStateV1*);
  int mcd2_mfg_timing_v1(MCD2MfgTimingV1*);
 }
