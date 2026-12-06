@@ -11,7 +11,7 @@ _spec=importlib.util.spec_from_file_location('_mfg_probe',Path(__file__).with_na
 _probe=importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_probe)
 EXPORTS=['mcd2_mfg_'+name+'_v1' for name in ('load','capabilities','configure','state','timing')]
-EXPORTS+=['mcd2_mfg_configure_v2','mcd2_mfg_configure_v3']
+EXPORTS+=['mcd2_mfg_configure_v2','mcd2_mfg_configure_v3','mcd2_mfg_adaptive_v1']
 EXPORTS+=['mcd2_afg_'+name+'_v1' for name in ('support','swap','output','scene','state','diagnostic_bind','retire','presenter_switch_state','antilag_ready','antilag')]
 EXPORTS+=['mcd2_afg_'+name+'_v2' for name in ('recording_contract','guides','world','present','diagnostics')]
 

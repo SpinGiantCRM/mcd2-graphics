@@ -8,6 +8,7 @@ struct FgMenuProjection {
     bool enabled=false,pairEligible=false;
     std::uint32_t frameMode=0,strategy=0;
     std::uint32_t dlssGenerated=0,fsrGenerated=0,frameOrder=0;
+    bool fixedFsrCount=false;
     RecordStamp stamp{};
 };
 // Structural routes using the existing shared SR guide producer. A valid
@@ -26,7 +27,7 @@ inline bool projectFgMenu(const DecodedGraphicsRecord& record,FgMenuProjection& 
     const bool pair=custom||(nvidia&&i.fg==FgProvider::Nvidia&&(i.sr==SrProvider::NvidiaDlss||i.sr==SrProvider::AmdFsr))||
         (single&&i.fg==FgProvider::Amd&&(i.sr==SrProvider::Native||i.sr==SrProvider::NvidiaDlss||i.sr==SrProvider::AmdFsr));
     out={i.revision,unsigned(i.fg),i.fgEnabled,pair,i.requestedMultiplier-2,unsigned(i.fgStrategy),
-        allocation.dlssGenerated,allocation.fsrGenerated,i.frameOrder,record.bootstrap.stamp};return true;
+        allocation.dlssGenerated,allocation.fsrGenerated,i.frameOrder,i.fixedFsrCount,record.bootstrap.stamp};return true;
 }
 constexpr bool fgMenuMatches(const FgMenuProjection& current,std::uint32_t revision,
                             std::uint32_t provider,std::uint32_t mode){

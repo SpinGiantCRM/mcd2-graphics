@@ -1418,7 +1418,10 @@ limiter held a steady 10 real fps at 6x (native.4: 9.3–10.2 real fps, about
 stable real cadence on a GPU-bound Windows / AMD device.
 
 Instead, an FSR-only plan uses `AdaptiveMultiplier`
-(`experiments/providers/mfg_game_timeline.hpp`). It records the real period
+(`experiments/providers/mfg_game_timeline.hpp`) unless the player sets **FSR
+Frame Count** to Fixed (record bit 30; the bridge's `mcd2_mfg_adaptive_v1(0)`,
+also set at startup from the saved record). Keep the switch live and separate
+from `mcd2_mfg_configure_v3`, so toggling never retires features or the route. It records the real period
 of each count it runs and shows the smallest count within 10% of the best
 recorded shown rate, probing stale lower counts so the choice follows the
 scene. Features and outputs are still created for the full request, and

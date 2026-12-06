@@ -5,6 +5,7 @@
 #include <d3d12.h>
 #include <dxgi1_6.h>
 #include <array>
+#include <atomic>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -96,6 +97,9 @@ struct Runtime {
 Runtime& runtime(){static auto* r=new Runtime;return *r;}
 std::recursive_mutex& gate(){static auto* g=new std::recursive_mutex;return *g;}
 unsigned selectedStrategy{},selectedMultiplier=1,selectedDlss{},selectedFsr{},selectedOrder{};
+// Adaptive FSR-only count (menu default). Live: it changes only which plan
+// present_v2 shows, never the allocated features or the presenter route.
+std::atomic<unsigned> adaptiveCount{1};
 // A live virtual<->native route change at ResizeBuffers removed the device on
 // Windows/AMD (3x -> 2x at the menu, DXGI_ERROR_DRIVER_INTERNAL_ERROR right after
 // the engine resize). Native Windows keeps the startup route until restart;
@@ -524,6 +528,7 @@ extern "C" int mcd2_mfg_load_v1(const wchar_t* software,const wchar_t* native){
 }
 extern "C" int mcd2_mfg_capabilities_v1(void* device,MCD2MfgCapabilitiesV1* out){if(!out||out->size!=sizeof(*out))return -1;std::lock_guard lock(gate());auto* raw=nativeObject(static_cast<ID3D12Device*>(device));auto result=capabilities(raw,out);drop(raw);return result;}
 extern "C" int mcd2_afg_support_v1(void* device){MCD2MfgCapabilitiesV1 caps{sizeof(caps)};return mcd2_mfg_capabilities_v1(device,&caps);}
+extern "C" int mcd2_mfg_adaptive_v1(unsigned enabled){if(enabled>1)return -1;adaptiveCount.store(enabled);return 0;}
 extern "C" int mcd2_mfg_configure_v3(unsigned strategy,unsigned multiplier,unsigned dlss,unsigned fsr,unsigned order){std::lock_guard lock(gate());auto& r=runtime();
  if(strategy==0){if(multiplier!=1||dlss||fsr||order)return -1;}
  else{
@@ -616,7 +621,7 @@ extern "C" int mcd2_afg_present_v2(void* queue,uint64_t frame,uint32_t wanted){s
  // the multiplier that measurably helps (see AdaptiveMultiplier), within [2,
  // request]. DLSS phases keep their fixed native grid until that is qualified
  // on NVIDIA.
- if(!s->dlssGenerated){
+ if(!s->dlssGenerated&&adaptiveCount.load()){
   auto effective=s->adaptive.update(realPeriod,s->refreshNs,s->multiplier,GetTickCount64());
   if(effective!=s->plan.multiplier){auto reduced=make_allocation_plan(0,effective-1,{r.softwareReady?r.softwareMax+1:0,r.nativeReady?r.nativeMax+1:0,r.nativeReady},0);if(!reduced)return fail(*s,-43);s->plan=*reduced;}
  }else s->adaptive.reset();

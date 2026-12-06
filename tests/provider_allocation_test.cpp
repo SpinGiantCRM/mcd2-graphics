@@ -40,7 +40,12 @@ int main(){
    auto broken=bytes;setRecordWord(broken,offset,0xffffffffu);setRecordWord(broken,16,recordChecksum(broken));
    DecodedGraphicsRecord held=r;assert(!decodeGraphicsRecord(broken,held)&&held==r);
   }
-  for(unsigned packed:{recordWord(bytes,84)|0x01000000u,recordWord(bytes,84)|0x40000000u,recordWord(bytes,84)|0x80000000u,(recordWord(bytes,84)&0xffff00ffu)|0x00000600u,(recordWord(bytes,84)&0xff00ffffu)|0x00060000u}){
+  {
+   auto fixed=bytes;setRecordWord(fixed,84,recordWord(bytes,84)|0x40000000u);setRecordWord(fixed,16,recordChecksum(fixed));
+   DecodedGraphicsRecord held=r;assert(decodeGraphicsRecord(fixed,held)&&held.intent.fixedFsrCount&&!r.intent.fixedFsrCount);
+   auto expected=r.intent;expected.fixedFsrCount=true;assert(held.intent==expected);
+  }
+  for(unsigned packed:{recordWord(bytes,84)|0x01000000u,recordWord(bytes,84)|0x80000000u,(recordWord(bytes,84)&0xffff00ffu)|0x00000600u,(recordWord(bytes,84)&0xff00ffffu)|0x00060000u}){
    auto broken=bytes;setRecordWord(broken,84,packed);setRecordWord(broken,16,recordChecksum(broken));
    DecodedGraphicsRecord held=r;assert(!decodeGraphicsRecord(broken,held)&&held==r);
   }
@@ -103,11 +108,19 @@ int main(){
    auto countEdit=custom;assert(setFgAllocation(countEdit,d,f)&&countEdit.frameOrder==0);
    auto legacy=custom;legacy.schema=5;assert(!validIntent(legacy));
    legacy.schema=6;assert(!validIntent(legacy));
-   for(unsigned bit:{30u,31u}){
-    auto broken=wire;setRecordWord(broken,84,recordWord(broken,84)|(1u<<bit));
+   {
+    auto broken=wire;setRecordWord(broken,84,recordWord(broken,84)|(1u<<31));
     setRecordWord(broken,16,recordChecksum(broken));DecodedGraphicsRecord held=r;
     assert(!decodeGraphicsRecord(broken,held)&&held==r);
    }
+   // Bit 30 is the schema-7 Fixed FSR count; it survives every edit except its own.
+   auto fixed=custom;fixed.fixedFsrCount=true;const auto fixedRecord=decode(fixed);
+   assert(fixedRecord.intent==fixed&&fixedRecord.bootstrap.stamp!=r.bootstrap.stamp);
+   GraphicsRecord fixedWire;assert(encodeGraphicsRecord(fixed,fixedWire)&&recordWord(fixedWire,84)==(recordWord(wire,84)|(1u<<30)));
+   FgMenuProjection fixedProjection;assert(projectFgMenu(fixedRecord,fixedProjection)&&fixedProjection.fixedFsrCount&&fixedProjection.frameOrder==code);
+   auto fixedNormalized=fixed;assert(normalizeFgAllocation(fixedNormalized)&&fixedNormalized.fixedFsrCount);
+   auto fixedCount=fixed;assert(setFgAllocation(fixedCount,d,f)&&fixedCount.fixedFsrCount);
+   auto fixedLegacy=fixed;fixedLegacy.schema=6;fixedLegacy.frameOrder=0;assert(!validIntent(fixedLegacy));
   }
   for(unsigned code:{1u,31u,64u,255u,0xffffffffu}){ordered.frameOrder=code;assert(!validIntent(ordered));}
  }

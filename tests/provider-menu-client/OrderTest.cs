@@ -19,9 +19,16 @@ static class OrderTest {
   Need(r.W16==7&&r.W11==0x00374947&&((r.W31>>24)&63)==35&&c.RequestValid(r),"order atomic schema7 persistence");
   c.SelectFg(0,2,6,true);Need(c.FrameOrder()==35,"toggle retains custom order");
   c.SelectFgAllocation(1,1);Need(c.FrameOrder()==0&&c.Value(19)==1,"count edit restoresAutomatic without changing enabled");
-  r.W31|=1<<30;r.W14=r.Checksum(10,32);r.W4=r.Checksum(0,42);Need(!c.RequestValid(r),"reserved wire bits refused");
+  Need(!c.FixedFsrCount()&&c.SelectFixedFsrCount(true)&&c.FixedFsrCount()&&c.DlssGenerated()==1&&c.FsrGenerated()==1&&c.Value(19)==1,"Fixed FSR count edits only its bit");
+  c.SelectFgAllocation(0,3);Need(c.FixedFsrCount()&&c.FsrGenerated()==3,"count edit keeps Fixed");
+  c.SelectFgOrder(0);c.SelectFg(1,3,4,true);Need(c.FixedFsrCount(),"order and FG edits keep Fixed");
+  c.Poll();r=(ProviderRequestSave)UGameplayStatics.Slots["MCD2GraphicsProviderRequest"];Need((r.W31&FgAllocation.FixedFsrBit)!=0&&c.RequestValid(r),"Fixed persists as schema7 bit30");
+  Need(!FgAllocation.WireValid(6,FgAllocation.FixedFsrBit|1|(2<<8)|(3<<16),0,6),"Fixed refused before schema7");
+  c.SelectFixedFsrCount(false);Need(!c.FixedFsrCount(),"Adaptive restored");c.SelectFgAllocation(1,1);
+  r.W31|=unchecked((int)0x80000000);r.W14=r.Checksum(10,32);r.W4=r.Checksum(0,42);Need(!c.RequestValid(r),"reserved wire bits refused");
   c.SelectFgAllocation(1,0);c.SelectFgOrder(33);Need(c.FrameOrder()==33,"single-provider custom order selected");
-  Need(c.ResetDefaults()&&c.FrameOrder()==0&&c.Value(19)==0,"Reset Defaults restores Automatic for unchanged single-DLSS counts");
+  c.SelectFixedFsrCount(true);
+  Need(c.ResetDefaults()&&c.FrameOrder()==0&&c.Value(19)==0&&!c.FixedFsrCount(),"Reset Defaults restores Automatic and Adaptive for unchanged single-DLSS counts");
   Console.WriteLine("FG order: Automatic/manual timeline, capabilities, schema6->7, atomic persistence, toggles and count-edit reset pass");
  }
 }

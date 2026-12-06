@@ -29,6 +29,9 @@ extern "C" {
  int mcd2_mfg_configure_v2(unsigned strategy,unsigned multiplier,unsigned dlssGenerated,unsigned fsrGenerated);
  // Automatic=0; manual=32|DLSS generated-slot mask, actual SDK grid required.
  int mcd2_mfg_configure_v3(unsigned strategy,unsigned multiplier,unsigned dlssGenerated,unsigned fsrGenerated,unsigned order);
+ // 1 (default): an FSR-only count is a maximum (AdaptiveMultiplier); 0 keeps it fixed.
+ // Applies from the next prepared frame without retiring features. -1 if invalid.
+ int mcd2_mfg_adaptive_v1(unsigned enabled);
  int mcd2_mfg_state_v1(MCD2MfgStateV1*);
  int mcd2_mfg_timing_v1(MCD2MfgTimingV1*);
 }

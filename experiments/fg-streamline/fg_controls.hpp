@@ -101,6 +101,9 @@ void poll(a::device*device,const std::filesystem::path&policy,unsigned active){
    const bool selectedOn=currentRequest&&custom&&intent.mode&&admittedFrameMode;
    const auto configured=!currentRequest?0:configure?configure(selectedOn?selectedStrategy:0,selectedOn?selection.frameMode+2:1,selectedOn?selection.dlssGenerated:0,selectedOn?selection.fsrGenerated:0,selectedOn?selection.frameOrder:0):-1;
    if(configured){wanted=false;fault=1;}if(wanted)appliedFrameMode=selection.frameMode;
+   // Adaptive/Fixed FSR count is live and never retires features or the route.
+   auto adaptive=module&&currentRequest?reinterpret_cast<int(*)(unsigned)>(GetProcAddress(module,"mcd2_mfg_adaptive_v1")):nullptr;
+   if(adaptive)adaptive(selection.fixedFsrCount?0u:1u);
   }
   publish(active,false);return;
  }

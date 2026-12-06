@@ -782,6 +782,8 @@ public class ModActor : AActor, IModSettings {
   if(mask<0)mask=FgAllocation.ResolveOrder(d,f,0,5);
   return (order==0?"Automatic: ":"Custom: ")+FgAllocation.Sequence(mask,d,f,true);
  }
+ public bool FgFsrFixed(){return SharedControls() && ProviderMenu!=null && ProviderMenu.FixedFsrCount();}
+ public void ToggleFgFsrFixed(){if(!SharedControls() || ProviderMenu==null)return;ProviderMenu.SelectFixedFsrCount(!ProviderMenu.FixedFsrCount());RefreshDisplayRows();}
  public void ChangeFgOrder(int direction){
   if(!SharedControls() || ProviderMenu==null || direction==0)return;var choices=FgOrderOptions();int index=FgOrderIndex();
   for(int n=0;n<choices.Count;n++){index=(index+(direction>0?1:choices.Count-1))%choices.Count;int code=choices[index];

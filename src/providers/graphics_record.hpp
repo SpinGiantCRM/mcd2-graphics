@@ -74,8 +74,10 @@ inline bool encodeGraphicsRecord(const GraphicsIntent& i, GraphicsRecord& out) {
     }
     put(i.nativeFallbackPreference); put(i.fgEnabled); put(unsigned(i.fg));
     // Offset 84: strategy low byte, DLSS/FSR generated counts in bytes 1/2;
-    // order occupies bits 24..29; bits 30/31 remain reserved zero.
-    put(unsigned(i.fgStrategy) | (i.dlssGenerated<<8) | (i.fsrGenerated<<16) | (i.frameOrder<<24)); put(i.requestedMultiplier);
+    // order occupies bits 24..29; bit 30 keeps the FSR count fixed (schema 7
+    // only; zero is Adaptive); bit 31 remains reserved zero.
+    put(unsigned(i.fgStrategy) | (i.dlssGenerated<<8) | (i.fsrGenerated<<16) | (i.frameOrder<<24) |
+        (i.fixedFsrCount?0x40000000u:0u)); put(i.requestedMultiplier);
     put(unsigned(i.latency)); put(unsigned(i.latencyMode));
     put(i.hdr.enabled); put(i.hdr.peakNits); put(i.hdr.paperWhiteNits); put(i.hdr.uiNits);
     put(i.migratedFrom.sr); put(i.migratedFrom.display); put(i.migratedFrom.fg);
@@ -106,9 +108,9 @@ inline bool decodeGraphicsRecord(std::span<const std::uint8_t> bytes, DecodedGra
     const auto packed=get();
     if ((i.schema==5 && (bytes[6]!='5' || packed>3)) ||
         (i.schema==6 && (bytes[6]!='6' || (packed&0xff000000u))) ||
-        (i.schema==7 && (bytes[6]!='7' || (packed&0xc0000000u)))) return false;
+        (i.schema==7 && (bytes[6]!='7' || (packed&0x80000000u)))) return false;
     i.fgStrategy = FgStrategy(packed&0xff);i.dlssGenerated=(packed>>8)&0xff;i.fsrGenerated=(packed>>16)&0xff;
-    i.frameOrder=(packed>>24)&0x3f;
+    i.frameOrder=(packed>>24)&0x3f;i.fixedFsrCount=(packed&0x40000000u)!=0;
     i.requestedMultiplier = get();
     i.latency = LatencyProvider(get()); i.latencyMode = LatencyMode(get());
     i.hdr.enabled = boolean(); i.hdr.peakNits = get(); i.hdr.paperWhiteNits = get(); i.hdr.uiNits = get();

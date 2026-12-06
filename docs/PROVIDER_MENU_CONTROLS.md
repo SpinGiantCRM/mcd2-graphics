@@ -44,10 +44,15 @@ The two providers share a maximum of five generated frames. Output is paced to
 the display refresh, so rendered frames are limited to the refresh rate divided
 by the total (60 Hz at 6x leaves 10 rendered fps); the count help states this
 because the game samples input only on rendered frames. The limiter also applies
-with V-Sync off. An FSR-only count is a maximum: the bridge measures what each
-count delivers and shows the smallest count within 10% of the best shown rate,
+with V-Sync off. **FSR Frame Count** chooses Adaptive (default) or Fixed. On
+Adaptive an FSR-only count is a maximum: the bridge measures what each count
+delivers and shows the smallest count within 10% of the best shown rate,
 re-probing as the scene changes (`AdaptiveMultiplier`). Diagnostics report this
-as "Adaptive". Counts with DLSS phases stay fixed until qualified on NVIDIA.
+as "Adaptive". Fixed always uses the chosen count. The choice is schema-7 record
+bit 30 (word 84) and reaches the bridge live through `mcd2_mfg_adaptive_v1`,
+without retiring features or changing the presenter route. Counts with DLSS
+phases stay fixed until qualified on NVIDIA. Fractional multipliers were
+investigated and not implemented ([findings](MFG_FRACTIONAL_FG_INVESTIGATION.md)).
 Basic FG On/Off and
 provider selection remain in Video, where ordinary FG defaults to 2x without
 visiting the extra settings. There is no separate Standard mode selector. **Frame Order** defaults to

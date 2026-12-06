@@ -51,6 +51,10 @@ struct GraphicsIntent {
     std::uint32_t dlssGenerated = 0, fsrGenerated = 0;
     // Zero selects Automatic; custom codes encode generated DLSS slots.
     std::uint32_t frameOrder = 0;
+    // Schema 7 only. False (default) lets the MFG bridge show fewer FSR-only
+    // generated frames when that delivers about the same shown rate; true
+    // keeps the requested count. DLSS phases are always fixed.
+    bool fixedFsrCount = false;
     LatencyProvider latency = LatencyProvider::Automatic;
     LatencyMode latencyMode = LatencyMode::On;
     HdrPreference hdr;
@@ -89,7 +93,7 @@ constexpr bool validIntent(const GraphicsIntent& i) {
         !validHdr(i.hdr) || i.requestedMultiplier < 2 || i.requestedMultiplier > 16 ||
         (i.fgStrategy == FgStrategy::Single && i.requestedMultiplier != 2)) return false;
     if (i.schema == 5 && (i.dlssGenerated || i.fsrGenerated)) return false;
-    if (i.schema < 7 && i.frameOrder) return false;
+    if (i.schema < 7 && (i.frameOrder || i.fixedFsrCount)) return false;
     const auto allocation=fgAllocation(i);
     if (i.frameOrder && !mcd2::mfg::valid_order(allocation.dlssGenerated,allocation.fsrGenerated,i.frameOrder)) return false;
     if (i.dlssGenerated || i.fsrGenerated) {
