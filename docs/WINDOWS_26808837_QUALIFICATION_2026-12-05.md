@@ -166,6 +166,42 @@ Not run: a CI build of this source, the menu/diagnostics text in game (the UI pa
 add-on were not rebuilt locally), Linux/Proton, NVIDIA (adaptive is FSR-only), and a visual review
 of count changes during play.
 
+## Follow-up: dev.5-native.8 (menu text, performance review), 7 December 2026
+
+Package: `0.5.0-integration.dev.5-native.8-install.1` from AMD development installer candidate
+run 47674077144; native artifact FG Windows candidate run 47673262724 (archive `355ffed2…`,
+source 8247735, merge 8852b93 with an identical tree). Native code is unchanged from native.7;
+the UI payload was rebuilt on Windows (NeoRune 1.0.0, .NET SDK 10.0.402, tool hashes unchanged;
+pak `67bf0669…`, ucas `26e28832…`, utoc `8005bf88…`).
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Vortex update native.7 → native.8 | PASS | One click; all 19 manifest files match on disk. |
+| Menu text | PASS | The game font has no U+2192 glyph: the Mods description showed "Settings: Settings  Video" and the FSR count help "use Video  Frame Generation". native.8 shows "Settings > Video" and "Video > Frame Generation"; custom Frame Order labels use ">" too. |
+| Menu layout review | PASS | Upscaling (DLSS Model Preset, FSR Upscaling Version), Frame Generation (DLSS/FSR counts, FSR Frame Count, Frame Order, DLSS FG Preset, FSR FG Version, allocation summary) and Diagnostics tabs fit without clipping; help panels scroll. Video: HDR rows follow Brightness and are disabled while HDR Output is Off; Anti-Lag 2 is hidden only while a pending FG change has not been confirmed compatible, and returns once FG runs. |
+| MFG on the installed package | PASS | FG runtime Active=1, presenter route 4. |
+| Exit | PASS | `0x00000000`, no crash reporter. |
+
+**Performance review (local trace builds, Radeon 860M, 60 Hz).** In a lighter session the
+Adaptive count holds the refresh cap: 4x, 5x and 6x all show ~55 fps, so Adaptive picks 4x
+(13.8 real fps). Anti-Lag 2 Off changed nothing (12.0 real, 36 generated/s either way). The
+GPU 3D engine is ~53% busy at 4x (+9% compute): the game is held ~28 ms per frame by the
+one-batch backpressure, and some sessions instead hold it outside the bridge for the whole batch
+(not the bridge lock, which measured 0 ms; cause not identified). Three pacing tweaks were tried
+(issue-time spacing, a 15/16-refresh late-batch allowance, absorbing per-phase overhead): only
+the variant that broke the host suite's minimum-interval check measured a gain (+2% at 4x, +6% at
+5x), session-to-session variation was larger than the rest, so none shipped. A two-batch queue
+would remove the idle GPU time at the cost of about one real frame of input delay; that is a
+product decision, not made here.
+
+**HDR.** Not testable on this SDR laptop. The MFG presenter accepts sRGB and PQ/BT.2020 output
+(`mfg_game_bridge.cpp` colour checks); "SDR FG admission" (native.1) added SDR scenes, it does not
+turn HDR off. No HDR code changed in native.5–native.8.
+
+Not run: Linux/Proton, NVIDIA, HDR display, Game Pass, visual review.
+Final machine state: Vortex owns native.8; FG Off, FSR generated frames 1, FSR Frame Count
+Adaptive, diagnostics off, Anti-Lag 2 On.
+
 ## Follow-up: dev.5-native.7 (presenter cadence), 7 December 2026
 
 Package: `0.5.0-integration.dev.5-native.7-install.1` from AMD development installer candidate

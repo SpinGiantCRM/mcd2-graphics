@@ -357,5 +357,36 @@
    "native.7 in the lighter scene"
   ],
   "finalState": "Vortex owns native.7; FG Off, FSR generated frames 1, FSR Frame Count Adaptive, diagnostics off, Anti-Lag 2 On"
+ },
+ "followUpNative8": {
+  "date": "2026-12-07",
+  "package": "0.5.0-integration.dev.5-native.8-install.1",
+  "installersRun": 47674077144,
+  "nativeRun": 47673262724,
+  "nativeArchiveSHA256": "355ffed2262f094b4fb1bff1ab14f52a2e5af1aea3cd8839b264ef7a3f26d60d",
+  "sourceCommit": "8247735",
+  "mergeCommit": "8852b9321455439c9b19795da8845157bf137c21",
+  "uiPayloadSHA256Prefix": {
+   "pak": "67bf0669",
+   "ucas": "26e28832",
+   "utoc": "8005bf88"
+  },
+  "checks": {
+   "vortexUpdateFromNative7": "PASS, 19/19 files match",
+   "menuText": "PASS, \">\" replaces the arrow the game font lacks",
+   "menuLayout": "PASS",
+   "mfgActive": "PASS",
+   "exit": "0x00000000, no crash reporter"
+  },
+  "performanceReview": "Adaptive holds the 60 Hz cap at 4x (~55 shown, 13.8 real) in the lighter session; Anti-Lag 2 Off no change; GPU 3D ~53% busy; pacing tweaks not shipped (gain only with a variant that broke the minimum-interval check)",
+  "gamePass": "code review: no regression for 1.1.3.0 found; package still pins 1.1.3.0 while game 1.2.2.0 shipped 2026-12-01 on all platforms; needs a 1.2.2.0 executable pin and layout capture",
+  "notRun": [
+   "Linux/Proton",
+   "NVIDIA",
+   "HDR display",
+   "Game Pass",
+   "visual review"
+  ],
+  "finalState": "Vortex owns native.8; FG Off, FSR generated frames 1, FSR Frame Count Adaptive, diagnostics off, Anti-Lag 2 On"
  }
 }

@@ -46,23 +46,35 @@ DLSS SR, Reflex, DLSS 2x, DRS preset C, mixed modes, and optionally MFG Ada Unlo
 
 Re-run Linux for any change to native code, UI, shaders, engine layout or payload hashes.
 
-## Current candidate: dev.5-native.7 (7 December 2026) — Linux retest only
+## Current candidate: dev.5-native.8 (7 December 2026) — Linux retest only
 
-`0.5.0-integration.dev.5-native.7-install.1`: installers run 47663883945, native run 47662419533
-(source 51351a9, merge d2d9d4d, bridge `3f86b3e3…`), UI payload unchanged since native.5
-(rebuilt on Windows with NeoRune 1.0.0 and .NET SDK 10.0.402). Contents since the last upload:
-**FSR Frame Count: Adaptive / Fixed** (record bit 30, bridge export `mcd2_mfg_adaptive_v1`,
-applied live), the adaptive count measured from presented frames, and a presenter cadence that
-no longer runs away when the game is held (the native.5 sawtooth). Windows / Radeon 860M: Vortex
-update native.6 → native.7, Adaptive and Fixed in game, live toggle, exit and the GPU host
-suite PASS; see the qualification record's 7 December follow-up. Installed native.4, .5 and .6
-packages update in place. Fractional FG: investigated, not implemented
-([findings](MFG_FRACTIONAL_FG_INVESTIGATION.md)).
+`0.5.0-integration.dev.5-native.8-install.1`: installers run 47674077144, native run 47673262724
+(source 8247735, merge 8852b93). Native code equals native.7 (presenter cadence fix, adaptive count
+from presented frames, **FSR Frame Count: Adaptive / Fixed**); native.8 adds menu text the game
+font can draw ("Settings > Video", "Video > Frame Generation", ">" in Frame Order labels; the font
+has no arrow glyph). Windows / Radeon 860M: Vortex update native.7 → native.8, menu text and
+layout, MFG active, exit PASS; native.7 checks (Adaptive/Fixed pacing, live toggle, GPU host
+suite) carry over. Installed native.4–native.7 packages update in place. Fractional FG:
+investigated, not implemented ([findings](MFG_FRACTIONAL_FG_INVESTIGATION.md)).
 
 **Linux must be re-run** on this exact artifact before upload: GPU host suite with and without
-`MCD2_OWNED_FIXED_COUNT=1` at 2x–6x, in-game MFG pacing in Adaptive and Fixed (steady period, no
-climb to 250 ms, generated frames advancing), the toggle in both directions, and exit. NVIDIA
-and visual review remain unrun.
+`MCD2_OWNED_FIXED_COUNT=1` at 2x–6x (the fast 2x `next-batch-prepares-during-presentation` check
+is timing-flaky on the Radeon laptop for every bridge), in-game MFG pacing in Adaptive and Fixed
+(steady period, no climb to 250 ms, generated frames advancing), the toggle in both directions,
+the menu text above (and that the Proton font renders ">"), HDR with FG if an HDR display is
+available, and exit. NVIDIA and visual review remain unrun.
+
+**Game Pass (not testable here).** PR 55 / PR 60 code is fully in this branch, and a code review
+found nothing since PR 60 that drops Game Pass 1.1.3.0: edition paths are remapped by the
+installer and Vortex, the `wingdk` engine layout is unchanged, SDR shader admission only gained
+hashes, the shared menu has no game-version branching, and the GDK save bridge accepts the new
+timing status and Fixed bit. Risks: the bootstrap now initialises only on a DXGI factory call from
+the game executable, and MFG keeps its presenter route until restart on native Windows; both
+were checked only on Steam. **But game update 1.2.2.0 shipped on 1 December 2026 for all
+platforms**, so current Game Pass installs are almost certainly 1.2.2.0, while the package still
+pins the Game Pass executable to 1.1.3.0 (`tools/assemble_amd_candidate.py` `GAME_PASS`) and
+`wingdk` matches only the 1.1.3.0 image. A Game Pass 1.2.2.0 tester must supply the executable
+hash and size and an `engine_layout_probe.py` capture before Game Pass can be supported again.
 
 ## Adaptive FSR count (source only, 6 December 2026)
 
