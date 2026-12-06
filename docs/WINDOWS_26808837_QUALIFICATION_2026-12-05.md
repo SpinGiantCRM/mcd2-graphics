@@ -115,12 +115,34 @@ and downloaded directly from a fixed raw URL.
 | FSR MFG 3x crash (native.2) | FIXED in native.3 | native.2 crashed: Unreal fatal on `DXGI_ERROR_WAS_STILL_DRAWING` from a blocking Present after a late frame-latency slot. native.3 never fails a blocking Present for that. |
 | **FSR MFG 3x (native.3)** | **PASS functional, slow** | MFG active, owner 4, 2 generated per real frame (56 real / 112 generated in one sample). About 5–6 real fps on the 860M (about 28 fps without FG). |
 | FSR MFG 6x, live from 3x | PASS functional, phases dropped | Active at 6x; about 2.5–2.9 generated presented per real frame (the presenter skips phases it cannot fit). No crash; exit 0. |
-| Keyboard input at 6x in world | **OPEN** | After the live switch, keyboard input stopped reaching the game (mouse still worked) until restart. Not attributed. |
-| Live 6x → 2x at the main menu | **OPEN: GPU crash** | Stepping the count down quickly from 6x crashed with "GPU Crash dump Triggered" (device fault). Not sent; not attributed. |
+| Keyboard input at 6x in world | **OPEN** (see native.4) | After the live switch, keyboard input stopped reaching the game (mouse still worked) until restart. Not attributed. |
+| Live 6x → 2x at the main menu | FIXED in native.4 | Stepping down from 6x crashed at 3x → 2x with "GPU Crash dump Triggered" (`0x887a002b` right after the engine's `ResizeBuffers`). Not sent. Cause and fix below. |
 | Live 2x → 3x retirement | FIXED | Retired immediately (`retired:1`) with one lease awaiting a reset the game never issues; 2 log lines instead of about 23,500. |
 | RenoDX lease (normal path) | PASS | Fresh SDR start took a lease and wrote the token; ReShade kept it at exit; RenoDX not loaded next session. Reacquire on HDR toggle is covered by tests only (no HDR display). |
 | Vortex update native.1 → native.2 → native.3 | PASS after fixes | native.2 exposed: a sign-in-only framework link (404), requirement rejection during updates, and two replace prompts. All fixed; native.3 updated with one click in about 14 s with no prompts. |
 | Exits | PASS | Six more held-handle exits, all code 0 (8–16 s). Two crashes as listed above; both crash reports closed without sending. |
+
+## Follow-up: dev.5-native.4 (live MFG → 2x/Off crash)
+
+Inputs: FG Windows candidate run 47528350220 (artifact 15936576532, archive `d16094e3…`, source
+`10a3598`), installers from AMD development installer candidate run 47529093579, framework
+`5a37435b…` unchanged.
+
+Cause: choosing 2x or Off during an MFG session sets MFG strategy 0, and the engine's next
+`ResizeBuffers` (1920x1200 → 1904x1184 → 1920x1200) moved the MFG presenter from its virtual
+buffers to the native swapchain route. On the Radeon 860M the device was removed at that point.
+native.4 keeps the startup route until restart on native Windows. Real frames keep using the copy
+path and the menu still says restart required. Wine/Proton keeps the live switch.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Vortex update native.3 → native.4 | PASS | One click, no prompts; deployed MFG bridge matches the native.4 manifest hash. |
+| Live 6x → 5x → 4x → 3x → 2x (main menu, 15 s steps) | **PASS** | Same engine resize as the crash; game alive, no crash reporter. Also 2x → 3x → 2x live, and 3x → FG Off in world. |
+| FSR FG 2x (owner 2), world | PASS | 1,441 generated for 1,453 SR evaluations. |
+| FSR MFG 6x, world | PASS functional, cadence-limited | "MFG phases" active or waiting; generated per real frame varied from about 1.1 to 4.4 between sessions on the 860M. |
+| Keyboard, 12-key sequence in world (M ×6, I, Esc ×3, I, Esc) | **OPEN, load-dependent** | 2x: 12/12. MFG 3x (live): intermittent drops, about 8/12. MFG 6x (fresh start): input stops after about 5 keys until a mouse click; the game window keeps foreground and focus. Not attributed (DLSS Enabler's window hooks and the low real frame rate are the candidates). |
+| FG count changed from the in-world menu | Observation | The next start still used the previous owner (2x presenter, nothing generated at 6x). A second restart picked up MFG. Changes made at the main menu applied after one restart. |
+| Exits | PASS | Held-handle exit `0x00000000`; no crash reports this round. |
 
 ## Other observations
 
@@ -129,6 +151,6 @@ and downloaded directly from a fixed raw URL.
 - With Vortex auto-install on, downloading DLSS Enabler through Vortex installs it as an ordinary
   mod into `~mods/version/version.dll`. Harmless but wrong; the Vortex work should claim it.
 
-Final machine state: Vortex owns the native.1 install with preferences restored (FSR custom 70%, FG Off, diagnostics off).
+Final machine state: Vortex owns the native.4 install with preferences restored (FSR custom 70%, FG Off, FSR generated frames 1, diagnostics off).
 
 Machine-readable record: [windows-2026-12-05.json](../qualification/providers/steam-26808837/windows-2026-12-05.json).

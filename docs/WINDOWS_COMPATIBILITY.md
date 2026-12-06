@@ -1403,7 +1403,8 @@ Native Windows now keeps the startup route on resize: real frames continue
 through the copy path, generation stays off and the menu keeps "restart
 required". Wine/Proton keeps the qualified live switch (`liveRouteSwitch`).
 `tests/mfg_game_bridge_host.cpp` checks both policies and
-`tests/test_mfg_windows_route.py` pins them.
+`tests/test_mfg_windows_route.py` pins them. Verified on native.4 (run 47528350220): the same 6x → 2x
+steps and engine resize no longer crash. Linux must re-run the live-switch checks.
 
 ### AMD FG retirement and host-recording leases
 

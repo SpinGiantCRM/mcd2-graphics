@@ -181,5 +181,36 @@
   },
   "renodxActiveInSdrAfterReShadeRewrite": "OPEN",
   "linuxRequalificationRequired": true
+ },
+ "followUpNative4": {
+  "candidate": "0.5.0-integration.dev.5-native.4-install.1",
+  "nativeRun": 47528350220,
+  "nativeArtifact": 15936576532,
+  "nativeArchiveSHA256": "d16094e3f9f7c54528ea9b410e167396ebeee8a375eee9ee938fdd288c791c73",
+  "sourceCommit": "10a35985c60f08a795191fda55fa4e0ff7977229",
+  "installerRun": 47529093579,
+  "frameworkSHA256": "5a37435b11c1bd6b765a1ae98a3134f1e95bb71a9a837b527b68fa62744c9df9",
+  "vortexUpdateNative3ToNative4": "PASS_ONE_CLICK_NO_PROMPTS",
+  "deployedMfgBridgeSHA256": "a862c3e12bed80cc3783853ef6ae0be075b45ecf933f46f877fbe168789541a6",
+  "liveMfgTo2xCrash": {
+   "native3": "GPU_CRASH_0x887a002b_AFTER_ENGINE_RESIZE",
+   "native4": "PASS",
+   "steps": "6x->5x->4x->3x->2x at main menu, 15 s apart, plus 2x->3x->2x and in-world 3x->Off",
+   "engineResizeObserved": "1920x1200->1904x1184->1920x1200",
+   "crashReports": 0
+  },
+  "keyboardInputInMfg": {
+   "result": "OPEN",
+   "sequence": "12 keys (M x6, I, Esc x3, I, Esc), 5 s apart, in world",
+   "fsrFg2xOwner2": "12/12",
+   "mfg3xLive": "about 8/12, intermittent drops",
+   "mfg6xFreshStart": "dead after about 5 keys; a mouse click restores it",
+   "focusAndForeground": "game window",
+   "attributed": false
+  },
+  "mfg6xGeneration": "cadence-limited on Radeon 860M; generated/real varied 1.1-4.4 between sessions",
+  "inWorldCountChangeNeededSecondRestart": true,
+  "exitCodeHex": "00000000",
+  "linuxRequalificationRequired": true
  }
 }

@@ -46,13 +46,29 @@ DLSS SR, Reflex, DLSS 2x, DRS preset C, mixed modes, and optionally MFG Ada Unlo
 
 Re-run Linux for any change to native code, UI, shaders, engine layout or payload hashes.
 
+## After dev.5-native.4 (6 December 2026)
+
+Current candidate: `0.5.0-integration.dev.5-native.4-install.1` (FG Windows candidate run 47528350220,
+installers run 47529093579, framework `5a37435b…` unchanged). It changes only the MFG presenter's
+route on resize: native Windows keeps the startup route until restart, while Wine/Proton keeps the
+live virtual ↔ native switch (`liveRouteSwitch`). **Linux must be re-run** on this exact artifact:
+
+- [ ] GPU host suite, including `windows-off-keeps-virtual-route-until-restart` and the existing
+  `off-resize-native-route` / `on-resize-custom-restored` checks.
+- [ ] In game: live MFG → 2x/Off still recovers the native route after the engine resize, and
+  MFG → Off → MFG resumes.
+- [ ] Everything listed under native.3 below.
+
+Windows still open: keyboard input in MFG sessions (load-dependent, see the qualification
+record); an FG count change made from the in-world menu needs a second restart; MFG on NVIDIA.
+
 ## After dev.5-native.3 (5 December 2026)
 
 Current candidate: `0.5.0-integration.dev.5-native.3-install.1` (FG Windows candidate run 47520372281;
 framework `5a37435b…` from `qualification/fg-release/dependencies/framework/`). It changes native
 MFG routing, latency waits, AMD retirement and HDR activation, so **Linux must be re-run**,
 including the GPU host suite (its "failure" control now expects the non-fatal latency behaviour).
-Also open on Windows: keyboard loss at 6x and a GPU crash on rapid live count changes from 6x.
+Also open on Windows: keyboard loss at 6x and a GPU crash on rapid live count changes from 6x (crash fixed in native.4).
 
 ### Earlier: dev.5-native.1
 
