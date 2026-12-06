@@ -143,7 +143,9 @@ class UIBuildTests(unittest.TestCase):
         def legacy_read(path, encoding=None, errors=None):
             return original_read(path, encoding=encoding or 'cp1252', errors=errors)
         expected = json.loads((ui.ROOT / 'src/ui/mod-info.json').read_bytes().decode('utf-8'))
-        self.assertIn('\u2192', expected['description'])
+        # The game font has no arrow glyph, so the description uses ">"; the
+        # curly apostrophe is still multi-byte UTF-8 that cp1252 would corrupt.
+        self.assertNotIn('\u2192', expected['description'])
         self.assertIn('\u2019', expected['description'])
         with patch.object(Path, 'read_text', legacy_read):
             self.compile()
