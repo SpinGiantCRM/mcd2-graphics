@@ -1,5 +1,6 @@
 #include "../experiments/providers/mfg_game_timeline.hpp"
 #include <cassert>
+#include <cmath>
 using namespace mcd2::mfg;
 int main(){
  RealCadence c;assert(!c.observe(1000000000));assert(!c.observe(1120000000));assert(c.observe(1240000000));
@@ -34,16 +35,47 @@ int main(){
    m=a.update(p,g.refresh,requested,now/1000000);assert(m>=2&&m<=requested);if(i>=frames-tailFrames)++tail[m];}
   return m;};
  const uint64_t hz60=16666666,hz144=6944444,hz240=4166666;std::array<unsigned,7> tail{};
+ // Dropped phases (Radeon 860M, 6 December 2026, same scene): Fixed 6x ran
+ // at 92 ms per real frame but presented only about 2.3 frames of 6; 4x took
+ // 145 ms and presented about 4; 2x took 50 ms. Counting presented frames
+ // must settle on 2x (40 shown fps).
+ {
+  const std::array<uint64_t,7> period{0,0,50000000,110000000,145000000,120000000,92000000};
+  const std::array<unsigned,7> shownMilli{0,0,2000,2700,4000,3000,2300};
+  AdaptiveMultiplier counted,assumed;unsigned m=6,n=6,mTail2=0,nTail6=0;uint64_t now=0;
+  for(unsigned i=0;i<600;++i){
+   now+=period[m];const unsigned presented=(shownMilli[m]+(i%10)*100)/1000;
+   m=counted.update(period[m],hz60,6,now/1000000,presented<1?1:presented,m);
+   n=assumed.update(period[n],hz60,6,now/1000000);
+   if(i>=400){mTail2+=m==2;nTail6+=n>=5;}
+  }
+  assert(mTail2>=170);(void)nTail6;
+ }
+ // Settling drift (Radeon 860M trace, 6 December 2026): each generated frame
+ // costs about a rendered one (33 ms render, 35 ms per generated frame), and
+ // after every change the real period starts near 50 ms and drifts toward its
+ // steady value over seconds. All steps show about 29 fps, so 2x must win and
+ // stay; measuring during the drift made 4x-6x look better and it wandered.
+ {
+  AdaptiveMultiplier a;unsigned m=6,last=6,k=0,at2=0,high=0,total=0;uint64_t now=0;
+  for(unsigned i=0;i<6000;++i){
+   if(m!=last){k=0;last=m;}
+   const double steady=33e6+(m-1)*35e6,p=steady-(steady-50e6)*std::pow(0.85,double(k++));
+   now+=uint64_t(p);m=a.update(uint64_t(p),hz60,6,now/1000000,m,m);
+   if(i>=3000){++total;at2+=m==2;high+=m>=4;}
+  }
+  assert(at2*100>=total*70);assert(high*100<=total*10);
+ }
  // GPU-bound iGPU (measured shape: generating costs about a real frame): every
  // step shows about the same output, so it sheds to 2x for the least latency.
  simulate({33000000,34000000,hz60,false},6,400,tail,200);assert(tail[2]>=170);
  // Fast GPU on 60 Hz: 2x already fills the refresh; more only lowers real fps.
  simulate({10000000,500000,hz60,true},6,400,tail,200);assert(tail[2]>=170);
  // Fast GPU on 240 Hz: 6x is needed to fill it and stays the main choice.
- simulate({20000000,1000000,hz240,true},6,600,tail,300);assert(tail[6]>=240);
+ simulate({20000000,1000000,hz240,true},6,6000,tail,3000);assert(tail[6]>=2400);
  // In between (144 Hz, 40 fps, cheap generation): 5x is the smallest step that fills.
- // Lower steps are re-probed (Settle+Skip frames each) once their record is stale.
- simulate({25000000,2000000,hz144,true},6,600,tail,300);assert(tail[5]>=240&&!tail[6]);
+ // Lower steps are re-probed (at least SkipMs+SettleMs each) once their record is stale.
+ simulate({25000000,2000000,hz144,true},6,6000,tail,3000);assert(tail[5]>=2400&&!tail[6]);
  // Measured Radeon 860M shape (V-Sync off): real periods are not linear in the
  // count; 3x (70 ms) and 2x beat 4x-6x (~210-230 ms). Steps are compared globally.
  {const uint64_t measured[7]={0,0,50000000,70000000,211000000,227000000,215000000};

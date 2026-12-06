@@ -1429,7 +1429,7 @@ each batch uses its own reduced `make_allocation_plan`. Plans with DLSS phases
 keep the fixed count, because changing the native grid per frame is not
 qualified on NVIDIA. With 6x requested, the same 860M settled on 4x: 13.8
 real fps and about 55 shown fps, against 10 real fps and about 57 shown fps
-at 6x. Timing status 6 reports a reduced count. `tests/mfg_game_timeline_test.cpp`
+at 6x. Timing status 6 reports a reduced count. After native.5 the step is chosen from frames actually presented (the presenter publishes `lastShown`), measured only after 12 frames following a change (the real period drifts for about 20 frames on the 860M), and stale steps are re-probed after 60 s (lower) or 30 s (higher). A presenter pacing sawtooth on the 860M (real period climbing to the 250 ms limit at every count) is open; see the 5 December qualification record, native.5 follow-up. `tests/mfg_game_timeline_test.cpp`
 simulates GPU-bound, refresh-bound and measured shapes, and
 `tests/mfg_game_bridge_host.cpp` checks that short sessions keep the request
 and that presented counters follow each batch's effective plan.

@@ -1,0 +1,1 @@
+MFG bridge ABI and fail-closed startup passed

@@ -126,6 +126,9 @@ struct Session {
  uint64_t refreshNs{},lastPresentation{},arrival{},lastOwnedNs{},jobEpoch{},jobAccepted{},jobCompleted{},latencyWaits{},latencyTimeouts{};
  // Adaptive software count: the real period between consecutive prepared frames.
  AdaptiveMultiplier adaptive;uint64_t lastArrival{};
+ // Frames the last completed batch actually presented (low byte, real frame
+ // included) and its multiplier (next byte). Written by the presenter worker.
+ std::atomic<unsigned> lastShown{};
  RealCadence cadence,jobCadence;PhaseSchedule schedule;UINT jobSync{};uint64_t jobArrival{},blockedNs{};Completion jobTicket{};Identity jobIdentity{};RealPair jobPair{};Plan jobPlan{};GameTransaction jobTransaction;
  UINT jobFlags{};unsigned jobPresentCount{};std::array<uint64_t,6> jobTimes{};
  ID3D12Resource* history{},*composed{};
@@ -334,7 +337,7 @@ DWORD WINAPI presenterWorker(void* context){auto& s=*static_cast<Session*>(conte
    latencyWait(s,false,true);
    if(!presentCopy(s,s.composed,D3D12_RESOURCE_STATE_COPY_SOURCE,0))result=E_FAIL;
    else result=rawPresent(s,s.schedule.sync,s.jobFlags,false);
-   if(result==S_OK){s.jobTimes[s.jobPresentCount++]=s.lastPresentation;bool identity=s.epoch==s.jobEpoch&&s.identity==s.jobIdentity;commitReal(s,identity);++s.jobCompleted;
+   if(result==S_OK){s.jobTimes[s.jobPresentCount++]=s.lastPresentation;bool identity=s.epoch==s.jobEpoch&&s.identity==s.jobIdentity;commitReal(s,identity);++s.jobCompleted;s.lastShown.store(s.jobPresentCount|(s.jobPlan.multiplier<<8));
     if(identity){s.state.active=generated&&s.jobTransaction.realPresented(s.jobIdentity,s.jobPair,true);s.state.observedAtMs=GetTickCount64();}}
   }
   // The images may be reused only after every presentation copy has finished.
@@ -622,14 +625,15 @@ extern "C" int mcd2_afg_present_v2(void* queue,uint64_t frame,uint32_t wanted){s
  // request]. DLSS phases keep their fixed native grid until that is qualified
  // on NVIDIA.
  if(!s->dlssGenerated&&adaptiveCount.load()){
-  auto effective=s->adaptive.update(realPeriod,s->refreshNs,s->multiplier,GetTickCount64());
+  const auto shown=s->lastShown.load();
+  auto effective=s->adaptive.update(realPeriod,s->refreshNs,s->multiplier,GetTickCount64(),shown&255,(shown>>8)&255);
   if(effective!=s->plan.multiplier){auto reduced=make_allocation_plan(0,effective-1,{r.softwareReady?r.softwareMax+1:0,r.nativeReady?r.nativeMax+1:0,r.nativeReady},0);if(!reduced)return fail(*s,-43);s->plan=*reduced;}
  }else s->adaptive.reset();
 #ifdef MCD2_MFG_TRACE
  // Local diagnostic builds only (never set by CI): once a second, real and
  // generated presents and the adaptive state to %TEMP%\mcd2-mfg-trace.log.
  {static uint64_t lastMs,lastReal,lastGen;auto ms=GetTickCount64();if(ms-lastMs>=1000){wchar_t path[MAX_PATH]{};GetTempPathW(MAX_PATH,path);
-  if(FILE* f=_wfopen((std::wstring(path)+L"mcd2-mfg-trace.log").c_str(),L"a")){std::fprintf(f,"ms=%llu real/s=%.1f gen/s=%.1f req=%u eff=%u real=%.1f p2=%.1f p3=%.1f p4=%.1f p5=%.1f p6=%.1f period=%.1f refresh=%.2f limited=%d fault=%u timing=%u\n",(unsigned long long)ms,lastMs?(s->allReal-lastReal)*1000.0/(ms-lastMs):0.0,lastMs?(s->allGenerated-lastGen)*1000.0/(ms-lastMs):0.0,s->multiplier,s->plan.multiplier,realPeriod/1e6,s->adaptive.period(2)/1e6,s->adaptive.period(3)/1e6,s->adaptive.period(4)/1e6,s->adaptive.period(5)/1e6,s->adaptive.period(6)/1e6,s->cadence.period()/1e6,s->refreshNs/1e6,int(s->schedule.limited),s->fault,s->timingFault);std::fclose(f);}
+  if(FILE* f=_wfopen((std::wstring(path)+L"mcd2-mfg-trace.log").c_str(),L"a")){std::fprintf(f,"ms=%llu real/s=%.1f gen/s=%.1f req=%u eff=%u real=%.1f p2=%.1f p3=%.1f p4=%.1f p5=%.1f p6=%.1f s2=%.2f s3=%.2f s4=%.2f s5=%.2f s6=%.2f last=%u/%u period=%.1f refresh=%.2f limited=%d fault=%u timing=%u\n",(unsigned long long)ms,lastMs?(s->allReal-lastReal)*1000.0/(ms-lastMs):0.0,lastMs?(s->allGenerated-lastGen)*1000.0/(ms-lastMs):0.0,s->multiplier,s->plan.multiplier,realPeriod/1e6,s->adaptive.period(2)/1e6,s->adaptive.period(3)/1e6,s->adaptive.period(4)/1e6,s->adaptive.period(5)/1e6,s->adaptive.period(6)/1e6,s->adaptive.shown(2)/1e3,s->adaptive.shown(3)/1e3,s->adaptive.shown(4)/1e3,s->adaptive.shown(5)/1e3,s->adaptive.shown(6)/1e3,s->lastShown.load()&255,(s->lastShown.load()>>8)&255,s->cadence.period()/1e6,s->refreshNs/1e6,int(s->schedule.limited),s->fault,s->timingFault);std::fclose(f);}
   lastMs=ms;lastReal=s->allReal;lastGen=s->allGenerated;}}
 #endif
  if(s->converted.depth)s->converted.record(s->device,s->command,s->depth,s->motion,s->guides.camera.width,s->guides.camera.height);

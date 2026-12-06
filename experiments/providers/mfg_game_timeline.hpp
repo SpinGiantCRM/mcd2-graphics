@@ -57,22 +57,38 @@ public:
 // linear in the count. While a step below is unmeasured or older than Retry ms it
 // is probed, so the choice follows the scene; a target is re-measured on arrival.
 class AdaptiveMultiplier {
- struct Stat {std::uint64_t period{},measuredAt{};unsigned samples{};};
+ // shown: frames actually presented per real frame, x1000 (EMA). A slow GPU
+ // misses phase deadlines, so a high count can show far fewer than m frames.
+ struct Stat {std::uint64_t period{},measuredAt{},shown{};unsigned samples{};};
  std::array<Stat,7> stat_{};unsigned current_{},frames_{};
- static std::uint64_t output(const Stat& s,unsigned m){return s.period?std::uint64_t(m)*1000000000000ull/s.period:0;} // milli-fps
+ static std::uint64_t output(const Stat& s,unsigned m){return s.period?(s.shown?s.shown:std::uint64_t(m)*1000)*1000000000ull/s.period:0;} // milli-fps
 public:
- static constexpr unsigned Skip=3,Settle=12;              // frames ignored / measured after a change
- static constexpr std::uint64_t Gain=110,Retry=15000;      // percent; ms
+ // After a change each real period depends on the previous one, so the period
+ // drifts for several frames while the queue and the generation workload
+ // settle (Radeon 860M: about 20 frames, from ~50 ms toward m x 35 ms).
+ // Measuring after 3 frames made higher steps look better than they were and
+ // the step wandered between 2x and 6x.
+ static constexpr unsigned Skip=12,Settle=12;             // frames ignored / measured after a change
+ // A probe costs Skip+Settle frames, so stale steps are re-tested sparingly, and
+ // returning to a step with a fresh record keeps that record.
+ static constexpr std::uint64_t Gain=110,Retry=60000,RetryUp=30000; // percent; ms
  void reset(){stat_={};current_=frames_=0;}
  unsigned current()const{return current_;}
  std::uint64_t period(unsigned m)const{return m<stat_.size()?stat_[m].period:0;}
- unsigned update(std::uint64_t periodNs,std::uint64_t refresh,unsigned requested,std::uint64_t nowMs){
+ std::uint64_t shown(unsigned m)const{return m<stat_.size()?stat_[m].shown:0;} // x1000 per real frame
+ // presented/presentedOf: frames shown by the last completed batch and that
+ // batch's multiplier (0 if unknown). Only a batch at the current step counts.
+ unsigned update(std::uint64_t periodNs,std::uint64_t refresh,unsigned requested,std::uint64_t nowMs,
+                  unsigned presented=0,unsigned presentedOf=0){
   if(requested<=2||requested>6||!refresh){reset();return requested;}
   if(!current_||current_>requested){reset();current_=requested;}
   auto& s=stat_[current_];
-  if(periodNs>=2000000&&periodNs<=500000000&&++frames_>Skip){s.period=s.samples?(s.period*3+periodNs)/4:periodNs;++s.samples;s.measuredAt=nowMs;}
+  if(periodNs>=2000000&&periodNs<=500000000&&++frames_>Skip){
+   s.period=s.samples?(s.period*3+periodNs)/4:periodNs;
+   const std::uint64_t seen=presentedOf==current_&&presented>=1&&presented<=current_?presented*1000u:std::uint64_t(current_)*1000u;
+   s.shown=s.samples?(s.shown*3+seen)/4:seen;++s.samples;s.measuredAt=nowMs;}
   if(s.samples<Settle)return current_;
-  auto fresh=[&](unsigned m){return stat_[m].samples>=Settle&&nowMs-stat_[m].measuredAt<Retry;};
+  auto fresh=[&](unsigned m,std::uint64_t retry){return stat_[m].samples>=Settle&&nowMs-stat_[m].measuredAt<retry;};
   const std::uint64_t shown=output(s,current_),refreshRate=std::uint64_t(1000000000000ull/refresh);
   // Best recorded shown rate, capped at the refresh (more cannot be seen).
   std::uint64_t best=0;for(unsigned m=2;m<=requested;++m)if(stat_[m].samples>=Settle)best=std::max(best,std::min(output(stat_[m],m),refreshRate));
@@ -81,11 +97,14 @@ public:
   if(next==current_){
    // At the target: probe the highest unmeasured or stale step below it, so a
    // lower step that is better (not only the neighbour) is found.
-   for(unsigned m=current_-1;m>=2;--m)if(!fresh(m)){next=m;break;}
+   for(unsigned m=current_-1;m>=2;--m)if(!fresh(m,Retry)){next=m;break;}
    // Below the refresh, a stale step above is re-tested in case the scene got lighter.
-   if(next==current_&&current_<requested&&shown*Gain<refreshRate*100&&!fresh(current_+1))next=current_+1;
+   if(next==current_&&current_<requested&&shown*Gain<refreshRate*100&&!fresh(current_+1,RetryUp))next=current_+1;
   }
-  if(next!=current_){current_=next;frames_=0;stat_[next].samples=0;stat_[next].period=0;}
+  if(next!=current_){
+   const bool keep=fresh(next,next>current_?RetryUp:Retry);current_=next;frames_=0;
+   if(!keep){stat_[next].samples=0;stat_[next].period=0;stat_[next].shown=0;}
+  }
   return current_;
  }
 };

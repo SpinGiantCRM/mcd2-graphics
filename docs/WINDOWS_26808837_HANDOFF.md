@@ -46,19 +46,21 @@ DLSS SR, Reflex, DLSS 2x, DRS preset C, mixed modes, and optionally MFG Ada Unlo
 
 Re-run Linux for any change to native code, UI, shaders, engine layout or payload hashes.
 
-## Next candidate: Adaptive/Fixed toggle (source only, 6 December 2026)
+## Current candidate: dev.5-native.5 (6 December 2026)
 
-Adds **FSR Frame Count: Adaptive / Fixed** to the Frame Generation tab (record bit 30,
-bridge export `mcd2_mfg_adaptive_v1`, applied live). **Blocked on the UI payload:** UI
-source changed in 11091ea, 3b48dad and this change, but `qualification/providers/current-ui-payload.zip`
-was not rebuilt, so FG Windows candidate and portable checks fail with "UI source changed".
-Rebuild with `build_ui.py` (NeoRune 1.0.0, .NET SDK 10.0.402, repak/retoc; the last build
-was on Linux) and commit the payload and receipt. Then: pin the candidate, retest on Windows
-(menu row and help, toggle live in both directions, diagnostics, exit) and re-run Linux
-including the GPU host suite with and without `MCD2_OWNED_FIXED_COUNT=1`. The fast 2x
-`next-batch-prepares-during-presentation` check is timing-flaky on the Radeon laptop for
-the old and new bridge alike (1 in 3 runs each); record it if it appears on Linux.
-Fractional FG: investigated, not implemented ([findings](MFG_FRACTIONAL_FG_INVESTIGATION.md)).
+`0.5.0-integration.dev.5-native.5-install.1`: installers run 47639026973, native run 47638452587
+(source fb30883), UI rebuilt on Windows (NeoRune 1.0.0 from NuGet, .NET SDK 10.0.402). Adds
+**FSR Frame Count: Adaptive / Fixed** (record bit 30, bridge export `mcd2_mfg_adaptive_v1`,
+applied live). Windows: Vortex update, menu row/help, live toggle and exits PASS; see the
+qualification record. **Open on Windows:** a presenter pacing sawtooth on the Radeon 860M (real
+period climbs to 250 ms and resets, at every count) and the adaptive measurement fix that is in
+source after native.5 but not yet in a CI artifact. Fractional FG: investigated, not implemented
+([findings](MFG_FRACTIONAL_FG_INVESTIGATION.md)).
+
+**Linux must be re-run** on the exact artifact: GPU host suite with and without
+`MCD2_OWNED_FIXED_COUNT=1` (the fast 2x `next-batch-prepares-during-presentation` check is
+timing-flaky on the Radeon laptop for old and new bridges alike), in-game MFG pacing (watch for
+the same sawtooth), the toggle in both directions, and exit.
 
 ## Adaptive FSR count (source only, 6 December 2026)
 

@@ -288,5 +288,47 @@
    "NVIDIA",
    "visual review of count changes"
   ]
+ },
+ "followUpNative5": {
+  "package": "0.5.0-integration.dev.5-native.5-install.1",
+  "installersRun": 47639026973,
+  "nativeRun": 47638452587,
+  "nativeArchiveSHA256": "cbda06cf103e2a4490904d1336597cde9f7899c7c99e2a0d22767a392f6cf3ea",
+  "sourceCommit": "fb30883",
+  "uiBuild": "Windows, NeoRune 1.0.0 (NuGet, tool hashes equal previous receipt), .NET SDK 10.0.402 portable (SHA-512 checked)",
+  "deployedSHA256": {
+   "mcd2-mfg-game-bridge.dll": "0c955830380e759206334704fbc77deda0aa0b59a8c44e3ade889f3ceb388359",
+   "MCD2Graphics_P.pak": "23bbad7c7182f04b138b50072a1de8a68592e80c3a9423770f08f223460423c0"
+  },
+  "checks": {
+   "vortexUpdateNative4ToNative5": "PASS one click, 19/19 files match",
+   "fsrFrameCountRowAndHelp": "PASS",
+   "liveToggleBothDirections": "PASS",
+   "exits": "PASS 0x00000000 x4"
+  },
+  "adaptiveVsFixedSameScene": {
+   "adaptive": {
+    "realFps": 6.9,
+    "generatedPerReal": 3.3,
+    "shownFps": "~30"
+   },
+   "fixed6x": {
+    "realFps": 10.9,
+    "generatedPerReal": 1.3,
+    "shownFps": "~25"
+   }
+  },
+  "traceFindings": {
+   "pacingSawtooth": "OPEN: real period climbs ~60-70 -> 250 ms over ~5 s at every count, then cadence resets; Anti-Lag 2 off and full blocked-time subtraction did not change it",
+   "generationCost": "~35 ms per generated frame, about a rendered frame; all counts ~30 shown fps",
+   "adaptiveMeasurementFix": "source after native.5: presented-frame count, 12-frame skip, keep fresh record on return, re-probe 60 s down / 30 s up; not a CI artifact"
+  },
+  "notRun": [
+   "CI build of the adaptive measurement fix",
+   "Linux/Proton",
+   "NVIDIA",
+   "visual review"
+  ],
+  "finalMachineState": "Vortex owns native.5 (bridge hash re-verified); FG Off, FSR generated frames 1, FSR Frame Count Adaptive, diagnostics off, Anti-Lag 2 On"
  }
 }

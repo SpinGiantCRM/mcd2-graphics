@@ -166,6 +166,47 @@ Not run: a CI build of this source, the menu/diagnostics text in game (the UI pa
 add-on were not rebuilt locally), Linux/Proton, NVIDIA (adaptive is FSR-only), and a visual review
 of count changes during play.
 
+## Follow-up: dev.5-native.5 (Adaptive/Fixed toggle), 6 December 2026
+
+Package: `0.5.0-integration.dev.5-native.5-install.1` from AMD development installer candidate
+run 47639026973; native artifact FG Windows candidate run 47638452587 (archive `cbda06cf…`,
+source fb30883); UI payload rebuilt on Windows with NeoRune 1.0.0 (NuGet; all 11 tool hashes
+equal the previous receipt) and portable .NET SDK 10.0.402 (SHA-512 checked). Same machine and
+settings as above, 6x requested (FSR 5).
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Vortex update native.4 → native.5 | PASS | One click, no prompts; all 19 manifest files match on disk (bridge `0c955830…`, pak `23bbad7c…`). |
+| FSR Frame Count row and help | PASS | Frame Generation tab: DLSS/FSR counts, **FSR Frame Count: Adaptive**, Frame Order. Help text complete; "Recommended: ADAPTIVE". |
+| Live toggle Adaptive ↔ Fixed in world | PASS | Applied without restart or FG retirement; both directions. |
+| Adaptive vs Fixed, same scene | **Adaptive worse here** | Adaptive: ~6.9 real fps, ~3.3 generated per real (~30 shown). Fixed 6x: ~10.9 real fps, ~1.3 generated per real (~25 shown, most phases dropped). |
+| Exits | PASS | Four held-handle exits `0x00000000` (native.5 session timed out its 10-minute watcher before exit, then closed in 12 s without a crash reporter). |
+
+Cause, from local trace builds of the next source (`MCD2_MFG_TRACE`, not shipped):
+
+- **Presenter pacing sawtooth (open, not caused by the count).** At every count, including 2x
+  and 3x, the real period starts near 60–70 ms after a reset and climbs over about 5 s to the
+  250 ms admission limit, then the cadence resets (about 11 real fps unpaced) and it climbs
+  again. Anti-Lag 2 Off: no change. Subtracting the full presenter wait from the measured
+  period (instead of `blockedNs/4`): no change, not kept. In Fixed mode the cadence mostly
+  stays reset, so pacing is off and most generated phases are dropped. Last session's scene
+  measured steady periods (58–106 ms) with the same limiter; native.4 was not re-measured in
+  today's scene.
+- **Generation cost.** On this iGPU a generated frame costs about a rendered one (~35 ms), so
+  every count shows about 30 fps; 2x is the right adaptive choice here.
+- **Adaptive measurement (fixed in source, not yet a CI artifact):** native.5 assumed every
+  generated phase was shown and measured after 3 frames, during the drift, so higher counts
+  looked better and it wandered between 2x and 6x. The next source counts presented frames
+  (`lastShown`), skips 12 frames after a change, keeps a fresh record when returning to a
+  step, and re-probes lower steps after 60 s and higher ones after 30 s. Timeline tests cover
+  the drift (settles on 2x), dropped phases (settles on 2x) and 240 Hz (97% at 6x). The trace
+  confirmed the presented count; in game it still moves between steps because of the sawtooth.
+
+Not run: a CI build of the adaptive measurement change, Linux/Proton, NVIDIA, visual review.
+Final machine state: Vortex owns native.5 (bridge hash re-verified after the trace swaps);
+preferences restored to FG Off, FSR generated frames 1, FSR Frame Count Adaptive, diagnostics
+off, Anti-Lag 2 On.
+
 ## Other observations
 
 - The overlay label alternates "FSR – Active" / "Waiting / suspended" while SR evaluations keep
@@ -173,6 +214,6 @@ of count changes during play.
 - With Vortex auto-install on, downloading DLSS Enabler through Vortex installs it as an ordinary
   mod into `~mods/version/version.dll`. Harmless but wrong; the Vortex work should claim it.
 
-Final machine state: Vortex owns the native.4 install with preferences restored (FSR custom 70%, FG Off, FSR generated frames 1, diagnostics off).
+Final machine state (5 December): Vortex owned the native.4 install with preferences restored (FSR custom 70%, FG Off, FSR generated frames 1, diagnostics off). See the native.5 follow-up for 6 December.
 
 Machine-readable record: [windows-2026-12-05.json](../qualification/providers/steam-26808837/windows-2026-12-05.json).
