@@ -412,7 +412,9 @@ HRESULT present(UINT sync,UINT flags,const DXGI_PRESENT_PARAMETERS* parameters){
  auto hr=rawPresent(s,sync,flags,false);if(hr==DXGI_ERROR_WAS_STILL_DRAWING&&copied)return hr;s.nonblockCopy=false;
  // Later game-queue work that reads this image stays ordered after the copy.
  if(FAILED(s.queue->Wait(s.presentFence,s.presentSequence))){s.uncertain=true;return E_FAIL;}
- if(hr==S_OK){commitReal(s,s.binding.engineFrame==s.state.currentReal&&bool(s.identity));s.logicalIndex=(s.logicalIndex+1)%unsigned(s.buffers.size());SetEvent(s.applicationEvent);}else s.invalidate();s.lastOwnedNs=s.blockedNs/4;return hr;
+ if(hr==S_OK){commitReal(s,s.binding.engineFrame==s.state.currentReal&&bool(s.identity));s.logicalIndex=(s.logicalIndex+1)%unsigned(s.buffers.size());SetEvent(s.applicationEvent);
+  // A real-frame fallback shows one frame at the current step (see AdaptiveMultiplier).
+  if(s.plan.multiplier>=2)s.lastShown.store(1u|(s.plan.multiplier<<8));}else s.invalidate();s.lastOwnedNs=s.blockedNs/4;return hr;
 }
 HRESULT resize(UINT count,UINT width,UINT height,DXGI_FORMAT format,UINT flags,const UINT* nodes,IUnknown*const* queues){
  auto& s=*current();SessionLease lease(s);if((flags^s.applicationFlags)&DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT)return DXGI_ERROR_INVALID_CALL;

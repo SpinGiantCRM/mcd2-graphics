@@ -1429,10 +1429,34 @@ each batch uses its own reduced `make_allocation_plan`. Plans with DLSS phases
 keep the fixed count, because changing the native grid per frame is not
 qualified on NVIDIA. With 6x requested, the same 860M settled on 4x: 13.8
 real fps and about 55 shown fps, against 10 real fps and about 57 shown fps
-at 6x. Timing status 6 reports a reduced count. After native.5 the step is chosen from frames actually presented (the presenter publishes `lastShown`), measured only after 12 frames following a change (the real period drifts for about 20 frames on the 860M), and stale steps are re-probed after 60 s (lower) or 30 s (higher). A presenter pacing sawtooth on the 860M (real period climbing to the 250 ms limit at every count) is open; see the 5 December qualification record, native.5 follow-up. `tests/mfg_game_timeline_test.cpp`
+at 6x. Timing status 6 reports a reduced count. After native.5 the step is chosen from frames actually presented (the presenter publishes `lastShown`), measured only after 12 frames following a change (the real period drifts for about 20 frames on the 860M), and stale steps are re-probed after 60 s (lower) or 30 s (higher). Real-frame fallbacks publish one shown frame, so a count whose batches are followed by fallbacks is measured at what it really shows. `tests/mfg_game_timeline_test.cpp`
 simulates GPU-bound, refresh-bound and measured shapes, and
 `tests/mfg_game_bridge_host.cpp` checks that short sessions keep the request
 and that presented counters follow each batch's effective plan.
+
+### MFG presenter cadence when the game is held (7 December 2026)
+
+On a GPU-bound Radeon 860M scene the game waited for each batch outside the
+bridge's `Present` wait, so none of that time was subtracted as owned. Two
+rules in `RealCadence` then fed back on themselves: a batch whose images were
+ready after its first phase was due shifted every phase, lengthening the next
+measured period by the delay, and pacing the whole measured period gave the
+game no way to get faster. The real period climbed to the 250 ms limit and
+reset at every count (about 4.5 real fps). Separately, a paced period above
+twice the unpaced one was treated as a stall, so Fixed 6x cycled one batch and
+three real-frame fallbacks.
+
+`schedule` now keeps the real frame's slot at the measured period less 1/16
+and compresses a late batch's remaining phases toward it, never below one
+refresh interval; the refresh limiter and the missed-interval check (against
+the measured period) are unchanged. `observe` re-seeds on a longer period below
+the stall limit and still restarts on a sudden drop. Same scene, local builds:
+Adaptive 6x went from a 70→250 ms sawtooth to a steady 4x at about 12 real fps
+and 48 shown fps; Fixed 6x went from 75% fallbacks (about 26 shown fps) to
+7.5 real fps and about 45 shown fps with none. The timeline test runs the
+held-game loop at 2x–6x (no fallback, period near c + f + (m − 1) refresh
+intervals) and the late and on-time schedules. Linux must re-run the GPU host
+suite and in-game pacing on the exact artifact.
 
 ### AMD FG retirement and host-recording leases
 

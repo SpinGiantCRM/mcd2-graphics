@@ -18,7 +18,12 @@ public:
   if(!arrival||!previous_||arrival<=previous_){previous_=arrival;period_=0;samples_=0;return false;}
   auto delta=arrival-previous_;previous_=arrival;if(priorOwnedTime>=delta){period_=0;samples_=0;return false;}delta-=priorOwnedTime;
   if(delta<2000000||delta>250000000){period_=0;samples_=0;return false;}
-  if(period_&&(delta>period_*2||delta*2<period_)){period_=delta;samples_=1;return false;}
+  // A paced period from 4x up is often more than twice the unpaced one. Treating
+  // that as a stall dropped the cadence after every batch, so Fixed 6x on a
+  // GPU-bound Radeon cycled one batch and three real-frame fallbacks. A longer
+  // period below the stall limit re-seeds the estimate; a sudden drop restarts it.
+  if(period_&&delta>period_*2){period_=delta;return samples_>=2;}
+  if(period_&&delta*2<period_){period_=delta;samples_=1;return false;}
   period_=period_?(period_*3+delta)/4:delta;++samples_;return samples_>=2;
  }
  std::uint64_t period()const{return samples_>=2?period_:0;}
@@ -33,13 +38,27 @@ public:
   // AdaptiveMultiplier lowers the software count instead of lifting this.
   bool limited=period/multiplier<refresh;period=std::max(period,refresh*multiplier);
   if(period>250000000)return {};
+  // The game is held until a batch ends, so the next measured period follows
+  // where this batch puts the real frame. Shifting a late batch (images ready
+  // after the first phase was due) lengthened every period by the delay, and
+  // pacing a full measured period gave the game no way to get faster: on a
+  // GPU-bound Radeon 860M the period climbed to the 250 ms limit and reset, at
+  // every count (7 December 2026 trace). The real frame instead keeps its slot,
+  // 1/16 short of the measured period, and a late batch compresses its
+  // remaining phases toward it, never below one refresh interval.
+  const auto measured=period,minimum=refresh*(sync?sync:1u);
+  if(!limited)period=std::max(period-period/16,refresh*multiplier);
   auto step=period/multiplier;
   auto start=std::max(now,previousPresentation?previousPresentation+step:now);
+  if(previousPresentation&&now>previousPresentation+step){
+   const auto slot=previousPresentation+period,fit=slot>now?(slot-now)/(multiplier-1):0;
+   step=std::max(minimum,std::min(step,fit));
+  }
   // A missed complete interval is a real-frame fallback, never a catch-up burst.
   // Arrival to Present includes our own blocking generation. Only delay beyond
   // that measured work is a missed game interval.
   if(owned>250000000||now<previous_||owned>now-previous_)return {};
-  if(start-now>period||now-previous_-owned>period)return {};
+  if(start-now>period||now-previous_-owned>measured)return {};
   return {start,step,start+step*(multiplier-1),multiplier,sync?1u:0u,limited};
  }
 };
